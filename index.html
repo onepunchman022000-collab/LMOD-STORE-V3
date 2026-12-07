@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LMOD-FREE - DarkRed Terminal Game Mods</title>
+    <meta name="google-site-verification" content="beoj-ZvGK7-u7d6MCpl4kyG4WYIJ4mmyFEcbH_1Nqio" />
+    <meta name="description" content="Download the best game mods and verified .zip packages instantly. Free, safe, and high-quality mods for your favorite games." />
+    <meta name="keywords" content="LMOD-FREE,LMOD-GM" />
+    <meta name="author" content="Loch" />
+    <meta property="og:title" content="LMOD-FREE - DarkRed Terminal Game Mods" />
+    <meta property="og:description" content="Download the best game mods and verified .zip packages instantly. Free, safe, and high-quality mods for your favorite games." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="LMOD-FREE" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="LMOD-FREE - DarkRed Terminal Game Mods" />
+    <meta name="twitter:description" content="Download the best game mods and verified .zip packages instantly." />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#dc2626" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      html,
+      body {
+        background-color: #070405;
+        color: #f9f1f2;
+        margin: 0;
+      }
+    </style>
+    <script>
+      (function () {
+        var recoveredKey = 'lmod_asset_recovery_v1';
+        window.addEventListener(
+          'error',
+          function (ev) {
+            var target = ev && ev.target;
+            if (!target) return;
+            var tag = target.tagName;
+            if (tag !== 'SCRIPT' && tag !== 'LINK') return;
+            var src = target.src || target.href || '';
+            if (src.indexOf('/assets/') === -1) return;
+            try {
+              if (sessionStorage.getItem(recoveredKey)) return;
+              sessionStorage.setItem(recoveredKey, '1');
+            } catch (_) {}
+            var cleanup = Promise.resolve();
+            if ('serviceWorker' in navigator) {
+              cleanup = navigator.serviceWorker
+                .getRegistrations()
+                .then(function (regs) {
+                  return Promise.all(regs.map(function (r) { return r.unregister(); }));
+                })
+                .catch(function () {});
+            }
+            cleanup.finally(function () {
+              if ('caches' in window) {
+                caches
+                  .keys()
+                  .then(function (keys) {
+                    return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+                  })
+                  .catch(function () {})
+                  .finally(function () {
+                    window.location.reload();
+                  });
+              } else {
+                window.location.reload();
+              }
+            });
+          },
+          true
+        );
+      })();
+    </script>
+  </head>
+  <body>
+    <noscript>
+      <div style="padding:2rem;text-align:center;font-family:sans-serif;color:#f9f1f2;background:#070405;">
+        JavaScript is required to run LMOD-FREE. Please enable JavaScript and reload.
+      </div>
+    </noscript>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

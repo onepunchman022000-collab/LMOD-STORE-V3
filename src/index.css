@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+:root {
+  --bg-color: #060304;
+  --nav-bg: #0b0507;
+  --card-bg: #11070a;
+  --surface-elevated: #1a0b0f;
+  --text-main: #f8eff1;
+  --text-muted: #a48a90;
+  --primary: #dc2626;
+  --primary-hover: #b91c1c;
+  --accent-bright: #ef4444;
+  --green: #10b981;
+  --blue: #3b82f6;
+  --border: #2a1218;
+  --border-strong: #581c26;
+  --danger: #ef4444;
+  --warning: #d97706;
+  --font-display: 'Chakra Petch', 'DM Sans', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+[data-theme="light"] {
+  --bg-color: #faf7f7;
+  --nav-bg: #ffffff;
+  --card-bg: #ffffff;
+  --surface-elevated: #f5eded;
+  --text-main: #170d10;
+  --text-muted: #6b5358;
+  --border: #e6d5d8;
+  --border-strong: #c99da6;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+html,
+body {
+  background-color: var(--bg-color);
+  color: var(--text-main);
+  font-family: var(--font-body);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-bright);
+  outline-offset: 2px;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.terminal-grid-bg {
+  background-color: var(--bg-color);
+  background-image:
+    radial-gradient(ellipse 75% 42% at 50% 0%, rgba(220, 38, 38, 0.13) 0%, transparent 72%),
+    linear-gradient(to right, rgba(220, 38, 38, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(220, 38, 38, 0.04) 1px, transparent 1px);
+  background-size: 100% 100%, 36px 36px, 36px 36px;
+}
+
+[data-theme="light"] .terminal-grid-bg {
+  background-image:
+    radial-gradient(ellipse 75% 42% at 50% 0%, rgba(185, 28, 28, 0.07) 0%, transparent 72%),
+    linear-gradient(to right, rgba(185, 28, 28, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(185, 28, 28, 0.045) 1px, transparent 1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

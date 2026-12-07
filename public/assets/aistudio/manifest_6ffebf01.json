@@ -1,0 +1,21 @@
+{
+  "name": "GM-MOD - Premium Game Mods",
+  "short_name": "GM-MOD",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0d0f17",
+  "theme_color": "#8b5cf6",
+  "description": "Download the best game mods instantly.",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2666/2666505.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2666/2666505.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

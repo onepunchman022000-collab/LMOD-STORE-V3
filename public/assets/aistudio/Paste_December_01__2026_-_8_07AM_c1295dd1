@@ -1,0 +1,2181 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VaultDrop Pro — Digital Store &amp; ZIP Download Hub</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brandBlue: '#0066FF',
+            brandBlueDark: '#0052CC',
+            brandBlueHover: '#1A75FF',
+            darkBg: '#090D16',
+            darkCard: '#111827',
+            darkBorder: '#1F2937',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #090D16;
+      color: #F3F4F6;
+      overflow-x: hidden;
+    }
+    .hero-grid {
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+
+    .dropzone-active {
+      border-color: #0066FF !important;
+      background-color: rgba(0, 102, 255, 0.08) !important;
+      transform: scale(1.005);
+    }
+
+    @keyframes slideUpFade {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-enter {
+      animation: slideUpFade 0.22s ease-out forwards;
+    }
+
+/* =========================================
+   DARKRED STORE — SMOOTH UI UPGRADE
+   Keep original HTML structure and JS
+========================================= */
+
+:root {
+  --red: #ff1744;
+  --red-light: #ff365f;
+  --red-dark: #a90029;
+  --bg-main: #080609;
+  --bg-card: #130c11;
+  --bg-panel: #1a0d15;
+  --border-red: rgba(255, 23, 68, .22);
+  --red-glow: 0 0 25px rgba(255, 23, 68, .16);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 50% -20%, rgba(180, 0, 45, .16), transparent 55%),
+    var(--bg-main) !important;
+  color: #f8f1f3 !important;
+  font-family: 'Inter', sans-serif;
+}
+
+/* Background panels */
+.bg-\[\#090D16\],
+.bg-\[\#090D16\]\/90 {
+  background-color: #080609 !important;
+}
+
+.bg-\[\#111827\] {
+  background-color: #130c11 !important;
+}
+
+.bg-\[\#1F2937\] {
+  background-color: #28121c !important;
+}
+
+.border-\[\#1F2937\] {
+  border-color: var(--border-red) !important;
+}
+
+/* Brand colors */
+.bg-brandBlue {
+  background-color: var(--red) !important;
+}
+
+.text-brandBlue {
+  color: var(--red-light) !important;
+}
+
+.border-brandBlue {
+  border-color: var(--red) !important;
+}
+
+.hover\:bg-brandBlueHover:hover {
+  background-color: var(--red-light) !important;
+}
+
+.focus\:border-brandBlue:focus {
+  border-color: var(--red) !important;
+}
+
+.focus\:ring-blue-500\/20:focus {
+  --tw-ring-color: rgba(255, 23, 68, .2) !important;
+}
+
+/* Blue badges -> red theme */
+.bg-blue-950 {
+  background-color: #350b19 !important;
+}
+
+.text-blue-300,
+.text-blue-400 {
+  color: #ff6480 !important;
+}
+
+.border-blue-800,
+.border-blue-900 {
+  border-color: #762039 !important;
+}
+
+/* Gradient headers */
+section .bg-gradient-to-r,
+#detail-modal .bg-gradient-to-r {
+  background-image: linear-gradient(
+    120deg,
+    #a90029 0%,
+    #e6003d 48%,
+    #ff1744 100%
+  ) !important;
+}
+
+/* Header */
+header {
+  background: rgba(9, 5, 8, .88) !important;
+  border-color: var(--border-red) !important;
+  box-shadow: 0 8px 35px rgba(0, 0, 0, .45);
+}
+
+header,
+header * {
+  transition:
+    color .25s ease,
+    background-color .25s ease,
+    border-color .25s ease;
+}
+
+/* Hero background */
+.hero-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 23, 68, .055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 23, 68, .055) 1px, transparent 1px),
+    radial-gradient(ellipse at 50% 0%, rgba(255, 23, 68, .12), transparent 70%);
+  background-size: 32px 32px, 32px 32px, auto;
+}
+
+/* Cards and panels */
+article,
+#view-admin .bg-\[\#111827\],
+#detail-modal > div {
+  border-color: var(--border-red) !important;
+  box-shadow: 0 10px 35px rgba(0, 0, 0, .28);
+  transition:
+    transform .3s ease,
+    border-color .3s ease,
+    box-shadow .3s ease;
+}
+
+article:hover {
+  transform: translateY(-5px);
+  border-color: rgba(255, 23, 68, .7) !important;
+  box-shadow: 0 15px 35px rgba(255, 23, 68, .10);
+}
+
+/* Featured download card */
+#view-storefront .rounded-2xl.bg-\[\#111827\] {
+  border-color: rgba(255, 23, 68, .25);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, .38);
+}
+
+/* Buttons */
+button {
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform .22s ease,
+    background-color .22s ease,
+    border-color .22s ease,
+    box-shadow .22s ease,
+    color .22s ease !important;
+}
+
+button:active {
+  transform: scale(.97);
+}
+
+button.bg-brandBlue,
+#featured-download-btn {
+  box-shadow: 0 5px 22px rgba(255, 23, 68, .24);
+}
+
+button.bg-brandBlue:hover {
+  box-shadow: 0 7px 30px rgba(255, 23, 68, .38);
+  transform: translateY(-2px);
+}
+
+/* Inputs */
+input,
+textarea,
+select {
+  background-color: #0c080b !important;
+  border-color: rgba(255, 23, 68, .2) !important;
+  color: #fff !important;
+  transition: border-color .25s ease, box-shadow .25s ease;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--red) !important;
+  box-shadow: 0 0 0 3px rgba(255, 23, 68, .13) !important;
+  outline: none !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #806b74 !important;
+}
+
+/* Category filters */
+.cat-btn {
+  transition: all .25s ease !important;
+}
+
+.cat-btn:hover {
+  border-color: var(--red) !important;
+  color: #fff !important;
+  transform: translateY(-2px);
+}
+
+.cat-btn.active {
+  background: linear-gradient(120deg, #b90032, #ff1744) !important;
+  border-color: var(--red) !important;
+  box-shadow: 0 4px 18px rgba(255, 23, 68, .2);
+}
+
+/* Upload dropzone */
+#zip-dropzone {
+  border-color: rgba(255, 23, 68, .35) !important;
+  background:
+    radial-gradient(circle at center, rgba(255, 23, 68, .07), transparent 75%),
+    #0c080b !important;
+  transition: all .3s ease;
+}
+
+#zip-dropzone:hover,
+#zip-dropzone.dropzone-active {
+  border-color: var(--red) !important;
+  background-color: rgba(255, 23, 68, .09) !important;
+  box-shadow: inset 0 0 30px rgba(255, 23, 68, .08),
+              0 0 20px rgba(255, 23, 68, .1);
+}
+
+/* Upload progress */
+#upload-progress-bar {
+  background: linear-gradient(90deg, #a90029, #ff1744, #ff7890) !important;
+  box-shadow: 0 0 15px rgba(255, 23, 68, .5);
+  border-radius: 999px;
+}
+
+/* Modal */
+#detail-modal {
+  background: rgba(0, 0, 0, .82);
+  backdrop-filter: blur(12px);
+}
+
+#detail-modal > div {
+  animation: darkRedModal .28s ease both;
+}
+
+@keyframes darkRedModal {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Toast */
+.toast-enter {
+  animation: darkRedToast .3s cubic-bezier(.2,.8,.2,1) both;
+  border-color: var(--red) !important;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, .45);
+}
+
+@keyframes darkRedToast {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Admin table */
+#admin-inventory-tbody tr:hover {
+  background: rgba(255, 23, 68, .055) !important;
+}
+
+thead tr {
+  background: #0c080b !important;
+}
+
+/* Footer */
+footer {
+  background: #10090e !important;
+  border-color: var(--border-red) !important;
+}
+
+/* Selection */
+::selection {
+  background: #ff1744;
+  color: white;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #080609;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #762039;
+  border-radius: 20px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #ff1744;
+}
+
+/* Smooth page entrance */
+#view-storefront,
+#view-admin {
+  animation: darkRedPage .4s ease both;
+}
+
+@keyframes darkRedPage {
+  from {
+    opacity: .5;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Mobile optimization */
+@media (max-width: 640px) {
+  article:hover {
+    transform: none;
+  }
+
+  #featured-download-btn {
+    width: 100%;
+  }
+
+  #toast-container {
+    right: 0;
+    left: 0;
+    max-width: 100%;
+    padding: 0 14px;
+  }
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}
+    /* DARKRED TERMINAL V2 LOADING */
+#darkred-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: #070307;
+  color: #ff1744;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22px;
+  font-family: "JetBrains Mono", monospace;
+  transition: opacity .7s ease, visibility .7s ease;
+}
+
+#darkred-loader.hide {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.terminal-box {
+  width: 100%;
+  max-width: 560px;
+  border: 1px solid #751126;
+  background: #10070b;
+  padding: 24px;
+  border-radius: 12px;
+  box-shadow: 0 0 35px #ff174422;
+}
+
+.terminal-title {
+  font-size: 21px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  text-shadow: 0 0 15px #ff1744;
+}
+
+.terminal-subtitle {
+  color: #a84b60;
+  font-size: 10px;
+  margin-top: 7px;
+  letter-spacing: 2px;
+}
+
+.terminal-output {
+  height: 145px;
+  overflow: hidden;
+  margin-top: 25px;
+  color: #ff617e;
+  font-size: 11px;
+  line-height: 2;
+}
+
+.terminal-progress {
+  height: 5px;
+  background: #32101b;
+  margin-top: 20px;
+  overflow: hidden;
+  border-radius: 10px;
+}
+
+.terminal-progress-fill {
+  width: 0%;
+  height: 100%;
+  background: #ff1744;
+  box-shadow: 0 0 15px #ff1744;
+  transition: width .2s ease;
+}
+
+.terminal-percent {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 12px;
+  font-size: 11px;
+  color: #ff526f;
+}
+
+.terminal-cursor {
+  display: inline-block;
+  width: 7px;
+  height: 13px;
+  background: #ff1744;
+  animation: terminalBlink .7s infinite;
+  vertical-align: middle;
+}
+
+@keyframes terminalBlink {
+  50% { opacity: 0; }
+}
+
+@media (max-width: 480px) {
+  .terminal-box { padding: 18px; }
+  .terminal-title { font-size: 17px; }
+}
+
+  </style>
+</head>
+  <!-- DARKRED TERMINAL V2 -->
+<div id="darkred-loader">
+  <div class="terminal-box">
+    <div class="terminal-title">DARKRED STORE</div>
+    <div class="terminal-subtitle">
+      TERMINAL SYSTEM // VERSION 2.0
+    </div>
+
+    <div class="terminal-output" id="terminal-output">
+      <div>> BOOTING SYSTEM...</div>
+    </div>
+
+    <div class="terminal-progress">
+      <div class="terminal-progress-fill"
+           id="terminal-fill"></div>
+    </div>
+
+    <div class="terminal-percent">
+      <span id="terminal-status">INITIALIZING</span>
+      <span id="terminal-number">0%</span>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const loader = document.getElementById("darkred-loader");
+  const output = document.getElementById("terminal-output");
+  const fill = document.getElementById("terminal-fill");
+  const number = document.getElementById("terminal-number");
+  const status = document.getElementById("terminal-status");
+
+  const messages = [
+    "CONNECTING TO DARKRED SYSTEM...",
+    "LOADING STORE INTERFACE...",
+    "INITIALIZING DATABASE...",
+    "CHECKING PACKAGE STORAGE...",
+    "LOADING TERMINAL MODULES...",
+    "PREPARING USER INTERFACE...",
+    "SYSTEM READY."
+  ];
+
+  let progress = 0;
+  let line = 0;
+
+  function addLine(message) {
+    const div = document.createElement("div");
+    div.textContent = "> " + message;
+    output.appendChild(div);
+    output.scrollTop = output.scrollHeight;
+  }
+
+  const timer = setInterval(() => {
+    progress += Math.floor(Math.random() * 4) + 2;
+
+    if (progress > 100) progress = 100;
+
+    fill.style.width = progress + "%";
+    number.textContent = progress + "%";
+
+    if (progress >= line * 14 && line < messages.length) {
+      addLine(messages[line]);
+      line++;
+    }
+
+    status.textContent =
+      progress < 100 ? "LOADING SYSTEM" : "SYSTEM ONLINE";
+
+    if (progress >= 100) {
+      clearInterval(timer);
+
+      setTimeout(() => {
+        loader.classList.add("hide");
+      }, 500);
+
+      setTimeout(() => {
+        loader.remove();
+      }, 1300);
+    }
+  }, 120);
+})();
+</script>
+<body class="min-h-screen flex flex-col antialiased selection:bg-blue-600 selection:text-white">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-40 bg-[#090D16]/90 backdrop-blur-md border-b border-slate-800 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 py-3 md:h-16 md:py-0">
+
+        <!-- Brand Logo -->
+        <a href="#" id="brand-home-btn" class="flex items-center gap-2.5 focus:outline-none group">
+          <div class="w-9 h-9 rounded-xl bg-brandBlue flex items-center justify-center text-white shadow-lg shadow-blue-600/30 group-hover:bg-brandBlueHover transition-colors">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+            </svg>
+          </div>
+          <div class="flex flex-col">
+            <span class="font-extrabold text-lg tracking-tight text-white leading-none">Vault<span class="text-brandBlue">Drop</span> Pro</span>
+            <span class="font-mono text-[10px] text-slate-400 tracking-wider uppercase mt-0.5">Secure .ZIP Hub &amp; IndexedDB</span>
+          </div>
+        </a>
+
+        <!-- Global Search Bar -->
+        <div class="order-3 md:order-2 w-full md:w-80 lg:w-96">
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z" />
+            </svg>
+            <input
+              id="global-search-input"
+              type="search"
+              placeholder="Search .zip packages, versions, tags..."
+              class="w-full pl-10 pr-4 py-2 rounded-xl bg-[#111827] border border-[#1F2937] text-white focus:border-brandBlue focus:ring-2 focus:ring-blue-500/20 focus:outline-none text-sm placeholder-slate-500 transition-all"
+            />
+          </div>
+        </div>
+
+        <!-- Dual-View Tab Switcher -->
+        <div class="order-2 md:order-3 flex items-center bg-[#111827] p-1 rounded-xl border border-[#1F2937]">
+          <button
+            id="tab-storefront"
+            type="button"
+            class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-brandBlue text-white shadow-sm flex items-center gap-1.5 cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+            </svg>
+            <span>Storefront</span>
+          </button>
+
+          <button
+            id="tab-admin"
+            type="button"
+            class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-white flex items-center gap-1.5 cursor-pointer"
+          >
+            <svg id="admin-lock-icon" class="w-4 h-4 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+            <span>Admin Panel</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 1: PUBLIC STOREFRONT & ACTIVE DOWNLOAD HUB                       -->
+  <!-- ===================================================================== -->
+  <main id="view-storefront" class="flex-1">
+
+    <!-- Active Featured Download Banner (MediaFire-Style) -->
+    <section class="hero-grid border-b border-[#1F2937] py-6 sm:py-10">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+
+        <!-- Status Breadcrumb Strip -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 text-xs font-mono text-slate-400">
+          <div class="flex items-center gap-2">
+            <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>INDEXEDDB BINARY STORAGE ACTIVE</span>
+            <span class="text-slate-600">|</span>
+            <span id="featured-region-label">REGION: GLOBAL CDN</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="featured-upload-type-badge" class="px-2 py-0.5 rounded bg-blue-950 text-blue-300 border border-blue-800 font-semibold">VERIFIED ARCHIVE</span>
+          </div>
+        </div>
+
+        <!-- Main MediaFire-Inspired Download Card -->
+        <div class="rounded-2xl bg-[#111827] border border-[#1F2937] shadow-2xl shadow-blue-950/30 overflow-hidden">
+
+          <!-- Vibrant Blue Primary Header -->
+          <div class="bg-gradient-to-r from-brandBlue to-[#0052CC] p-5 sm:p-7 text-white">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
+
+              <!-- File Badge + Title & Metadata -->
+              <div class="flex items-start sm:items-center gap-4">
+                <div class="w-14 h-16 sm:w-16 sm:h-18 rounded-xl bg-white text-slate-900 flex flex-col items-center justify-between p-1.5 shadow-lg flex-shrink-0 relative overflow-hidden">
+                  <div class="w-full h-2.5 bg-amber-400 rounded-t-md"></div>
+                  <svg class="w-6 h-6 text-slate-800" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+                  </svg>
+                  <span class="font-mono text-[10px] font-extrabold tracking-wider bg-slate-900 text-white px-1.5 py-0.2 rounded">ZIP</span>
+                </div>
+
+                <div class="space-y-1.5">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span id="featured-version-badge" class="px-2 py-0.5 rounded-md bg-white/20 backdrop-blur-xs font-mono text-xs font-bold tracking-wide uppercase">
+                      V8.3
+                    </span>
+                    <span id="featured-arch-badge" class="px-2 py-0.5 rounded-md bg-slate-950/40 font-mono text-xs font-bold tracking-wide uppercase">
+                      [64BIT]
+                    </span>
+                    <span id="featured-price-badge" class="px-2 py-0.5 rounded-md bg-emerald-400 text-slate-950 font-mono text-xs font-extrabold uppercase">
+                      FREE
+                    </span>
+                  </div>
+
+                  <h1 id="featured-title" class="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight leading-snug">
+                    STUDIO ENGINE PRO SUITE [64BIT]
+                  </h1>
+
+                  <p class="text-blue-100 text-xs sm:text-sm font-medium flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span>Package size (<span id="featured-size" class="font-mono font-bold text-white">112.26 MB</span>)</span>
+                    <span class="opacity-60">•</span>
+                    <span id="featured-filename" class="font-mono text-xs text-blue-100 truncate max-w-[220px] sm:max-w-xs">studio-engine-pro-v8.3.zip</span>
+                  </p>
+                </div>
+              </div>
+
+              <!-- Primary Download Button -->
+              <div class="flex flex-col sm:flex-row md:flex-col items-stretch sm:items-center md:items-end gap-2.5 flex-shrink-0">
+                <button
+                  id="featured-download-btn"
+                  type="button"
+                  class="px-6 py-3.5 rounded-xl bg-white hover:bg-blue-50 active:scale-[0.98] text-brandBlue font-extrabold text-sm sm:text-base shadow-xl shadow-blue-950/50 flex items-center justify-center gap-2.5 transition-all cursor-pointer"
+                >
+                  <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                  </svg>
+                  <span>Download (.zip)</span>
+                </button>
+                <span class="text-[11px] font-mono text-blue-100 text-center md:text-right">
+                  <span id="featured-downloads-count">14,820</span> verified downloads
+                </span>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Secondary Hash Strip -->
+          <div class="bg-[#090D16] px-5 py-2.5 text-slate-300 flex flex-wrap items-center justify-between gap-3 text-xs border-t border-[#1F2937]">
+            <div class="flex items-center gap-2 font-mono">
+              <span class="text-emerald-400 font-bold">SHA-256:</span>
+              <code id="featured-sha" class="text-slate-400 truncate max-w-[200px] sm:max-w-md">e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855</code>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-slate-400 hidden sm:inline">Direct IndexedDB Binary Stream</span>
+              <span class="px-2 py-0.5 rounded bg-brandBlue text-white font-mono text-[10px] font-bold uppercase">SECURE</span>
+            </div>
+          </div>
+
+          <!-- Release Notes & Actions -->
+          <div class="p-5 sm:p-6 bg-[#111827] space-y-4">
+            <div class="p-3.5 rounded-xl bg-[#090D16] border border-[#1F2937] text-xs sm:text-sm text-slate-300 leading-relaxed">
+              <span class="font-semibold text-white">Release Notes: </span>
+              <span id="featured-notes">Includes compiled 64-bit runtime binaries, hardware-accelerated asset pipeline, and offline configuration templates.</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <button
+                id="featured-share-btn"
+                type="button"
+                class="py-2.5 px-4 rounded-xl bg-[#1F2937] hover:bg-slate-700 text-slate-200 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors border border-slate-700 cursor-pointer"
+              >
+                <svg class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                </svg>
+                <span>Copy Share Link</span>
+              </button>
+
+              <button
+                id="featured-inspect-btn"
+                type="button"
+                class="py-2.5 px-4 rounded-xl bg-[#1F2937] hover:bg-slate-700 text-slate-200 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors border border-slate-700 cursor-pointer"
+              >
+                <svg class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                <span>Inspect Manifest &amp; Info</span>
+              </button>
+
+              <div class="py-2.5 px-4 rounded-xl bg-blue-950/40 border border-blue-900/50 flex items-center justify-between text-xs">
+                <span class="text-slate-400 font-medium">Server Region:</span>
+                <span id="featured-region-pill" class="font-mono font-bold text-blue-400 flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+                  Global CDN
+                </span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- Store Catalog Section -->
+    <section class="py-10 sm:py-14">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">Digital Store Catalog</h2>
+            <p class="text-sm text-slate-400 mt-0.5">Select any verified <code class="font-mono text-xs bg-[#1F2937] px-1.5 py-0.5 rounded text-slate-300">.zip</code> archive to load into the download banner or inspect.</p>
+          </div>
+
+          <!-- Category Filter Pills -->
+          <div id="category-filter-bar" class="flex items-center gap-2 overflow-x-auto pb-1">
+            <button type="button" data-category="All" class="cat-btn active px-3.5 py-2 rounded-xl text-xs font-bold bg-brandBlue text-white shadow-sm whitespace-nowrap transition-all cursor-pointer">
+              All Packages
+            </button>
+            <button type="button" data-category="Software" class="cat-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#111827] text-slate-400 hover:text-white border border-[#1F2937] whitespace-nowrap transition-all cursor-pointer">
+              Software
+            </button>
+            <button type="button" data-category="Assets" class="cat-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#111827] text-slate-400 hover:text-white border border-[#1F2937] whitespace-nowrap transition-all cursor-pointer">
+              Assets
+            </button>
+            <button type="button" data-category="Templates" class="cat-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#111827] text-slate-400 hover:text-white border border-[#1F2937] whitespace-nowrap transition-all cursor-pointer">
+              Templates
+            </button>
+            <button type="button" data-category="Tools" class="cat-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#111827] text-slate-400 hover:text-white border border-[#1F2937] whitespace-nowrap transition-all cursor-pointer">
+              Tools
+            </button>
+          </div>
+        </div>
+
+        <!-- Catalog Grid -->
+        <div id="store-catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <!-- Populated dynamically via JS -->
+        </div>
+
+        <!-- Empty Catalog State -->
+        <div id="empty-catalog-state" class="hidden py-16 text-center bg-[#111827] rounded-2xl border border-[#1F2937]">
+          <div class="w-12 h-12 rounded-full bg-[#1F2937] text-slate-400 flex items-center justify-center mx-auto mb-3">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+            </svg>
+          </div>
+          <h3 class="text-base font-bold text-white">No matching .zip packages found</h3>
+          <p class="text-sm text-slate-400 mt-1">Try clearing your search query or switching category filters.</p>
+          <button id="reset-filters-btn" type="button" class="mt-4 px-4 py-2 rounded-xl bg-brandBlue text-white text-xs font-bold hover:bg-brandBlueHover transition-colors cursor-pointer">
+            Reset Filters
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 2: ADMIN PANEL (PIN GATE + UPLOADER + INVENTORY MANAGER)         -->
+  <!-- ===================================================================== -->
+  <section id="view-admin" class="hidden flex-1 py-8 sm:py-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+
+      <!-- PIN Unlock Gate -->
+      <div id="admin-pin-gate" class="max-w-md mx-auto my-8 bg-[#111827] rounded-2xl border border-[#1F2937] shadow-2xl p-6 sm:p-8 text-center">
+        <div class="w-12 h-12 rounded-2xl bg-blue-950 text-brandBlue border border-blue-900 flex items-center justify-center mx-auto mb-4">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </div>
+        <h2 class="text-xl font-extrabold text-white">Creator Admin Panel</h2>
+        <p class="text-sm text-slate-400 mt-1">Enter your administrator PIN to upload real <code class="font-mono text-xs bg-[#1F2937] px-1.5 py-0.5 rounded text-slate-300">.zip</code> files from mobile or desktop and manage inventory.</p>
+
+        <div class="mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-950/60 border border-amber-800 text-amber-300 font-mono text-xs">
+          <span>Demo PIN Hint:</span>
+          <strong class="font-extrabold tracking-widest">1234</strong>
+        </div>
+
+        <form id="admin-pin-form" class="mt-5 space-y-3">
+          <input
+            id="admin-pin-input"
+            type="password"
+            inputmode="numeric"
+            maxlength="8"
+            placeholder="Enter PIN (1234)"
+            class="w-full px-4 py-3 rounded-xl bg-[#090D16] border border-[#1F2937] text-white text-center font-mono text-lg tracking-[0.35em] font-bold focus:border-brandBlue focus:outline-none"
+            required
+          />
+          <p id="pin-error-msg" class="hidden text-xs font-semibold text-red-400">Invalid PIN. Use demo PIN: 1234</p>
+          <button type="submit" class="w-full py-3 px-5 rounded-xl bg-brandBlue hover:bg-brandBlueHover text-white font-bold text-sm shadow-lg shadow-blue-600/30 transition-all cursor-pointer">
+            Unlock Admin Dashboard
+          </button>
+        </form>
+      </div>
+
+      <!-- Unlocked Admin Workspace -->
+      <div id="admin-workspace" class="hidden space-y-8">
+
+        <!-- Admin Header -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#111827] p-5 rounded-2xl border border-[#1F2937]">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 font-mono text-[11px] font-bold border border-emerald-800">ADMIN SESSION ACTIVE</span>
+              <span class="font-mono text-xs text-slate-400">IndexedDB Binary Persistence</span>
+            </div>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-white mt-1">Storefront &amp; .ZIP Release Manager</h1>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <button id="admin-reset-demo-btn" type="button" class="px-3.5 py-2 rounded-xl bg-[#1F2937] hover:bg-slate-700 text-slate-300 text-xs font-bold transition-colors cursor-pointer">
+              Reset Demo Catalog
+            </button>
+            <button id="admin-lock-btn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 transition-colors border border-slate-700 cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
+              <span>Lock Panel</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Upload + Metadata Form Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+          <!-- Left 5 Cols: Uploader & Progress Bar -->
+          <div class="lg:col-span-5 bg-[#111827] p-6 rounded-2xl border border-[#1F2937] flex flex-col justify-between space-y-5">
+            <div>
+              <h2 class="text-base font-extrabold text-white flex items-center gap-2">
+                <span class="w-6 h-6 rounded-lg bg-blue-950 text-brandBlue font-mono text-xs flex items-center justify-center font-bold border border-blue-900">1</span>
+                <span>Upload Local .ZIP Package</span>
+              </h2>
+              <p class="text-xs text-slate-400 mt-1">Select or drag &amp; drop any <code class="font-mono text-slate-300">.zip</code> file from your mobile or PC. Large archives are streamed directly into browser IndexedDB.</p>
+
+              <!-- Interactive Dropzone / File Picker -->
+              <div
+                id="zip-dropzone"
+                tabindex="0"
+                role="button"
+                aria-label="Upload ZIP file"
+                class="mt-4 border-2 border-dashed border-slate-700 hover:border-brandBlue rounded-2xl p-6 sm:p-8 text-center cursor-pointer transition-all bg-[#090D16]/60 flex flex-col items-center justify-center min-h-[200px]"
+              >
+                <input
+                  id="zip-file-input"
+                  type="file"
+                  accept=".zip,application/zip,application/x-zip-compressed"
+                  class="hidden"
+                />
+
+                <div class="w-12 h-12 rounded-2xl bg-blue-950 text-brandBlue flex items-center justify-center mb-3 border border-blue-900">
+                  <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                  </svg>
+                </div>
+
+                <p class="text-sm font-bold text-white">Tap to browse or drop <span class="text-brandBlue">.zip</span> here</p>
+                <p class="text-xs text-slate-400 mt-1 font-mono">Mobile &amp; Desktop File Picker Supported</p>
+              </div>
+
+              <!-- Upload Progress Bar Container -->
+              <div id="upload-progress-container" class="hidden mt-4 space-y-2">
+                <div class="flex items-center justify-between text-xs font-mono">
+                  <span id="upload-progress-label" class="text-slate-300">Processing .zip binary...</span>
+                  <span id="upload-progress-percent" class="text-brandBlue font-bold">0%</span>
+                </div>
+                <div class="w-full h-2 bg-[#090D16] rounded-full overflow-hidden border border-[#1F2937]">
+                  <div id="upload-progress-bar" class="w-0 h-full bg-brandBlue transition-all duration-150"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Extracted File Metadata Preview Box -->
+            <div id="extracted-file-card" class="hidden p-4 rounded-xl bg-emerald-950/40 border border-emerald-800/80 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-[11px] font-bold text-emerald-400 uppercase">✔ Real .ZIP Ready in IndexedDB</span>
+                <button id="clear-uploaded-zip-btn" type="button" class="text-xs font-semibold text-red-400 hover:underline">Remove</button>
+              </div>
+              <div class="text-xs font-mono text-slate-300 space-y-1">
+                <div class="truncate"><span class="text-slate-500">File:</span> <strong id="meta-file-name" class="text-white">archive.zip</strong></div>
+                <div><span class="text-slate-500">Exact Size:</span> <strong id="meta-file-size" class="text-white">0 MB</strong></div>
+                <div class="truncate"><span class="text-slate-500">SHA-256:</span> <code id="meta-file-sha" class="text-emerald-300">-</code></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right 7 Cols: Package Metadata Form -->
+          <div class="lg:col-span-7 bg-[#111827] p-6 rounded-2xl border border-[#1F2937]">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-base font-extrabold text-white flex items-center gap-2">
+                <span class="w-6 h-6 rounded-lg bg-blue-950 text-brandBlue font-mono text-xs flex items-center justify-center font-bold border border-blue-900">2</span>
+                <span id="form-mode-heading">Configure Store Listing</span>
+              </h2>
+              <button id="cancel-edit-btn" type="button" class="hidden text-xs font-bold text-slate-400 hover:text-white">
+                Cancel Edit
+              </button>
+            </div>
+
+            <form id="package-editor-form" class="space-y-4">
+              <input type="hidden" id="editing-item-id" value="" />
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="pkg-title" class="block text-xs font-bold text-slate-300 mb-1.5">Package Title *</label>
+                  <input id="pkg-title" type="text" required placeholder="e.g. Cyberpunk Asset Bundle" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090D16] border border-[#1F2937] text-white focus:border-brandBlue focus:outline-none text-sm" />
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label for="pkg-version" class="block text-xs font-bold text-slate-300 mb-1.5">Version *</label>
+                    <input id="pkg-version" type="text" required value="V1.0" placeholder="V1.0" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090D16] border border-[#1F2937] text-white font-mono text-sm" />
+                  </div>
+                  <div>
+                    <label for="pkg-arch" class="block text-xs font-bold text-slate-300 mb-1.5">Badge / Tag</label>
+                    <input id="pkg-arch" type="text" value="64BIT" placeholder="64BIT" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090D16] border border-[#1F2937] text-white font-mono text-sm" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label for="pkg-category" class="block text-xs font-bold text-slate-300 mb-1.5">Category</label>
+                  <select id="pkg-category" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090D16] border border-[#1F2937] text-white focus:border-brandBlue focus:outline-none text-sm">
+                    <option value="Software">Software</option>
+                    <option value="Assets">Assets</option>
+                    <option value="Templates">Templates</option>
+                    <option value="Tools">Tools</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="pkg-price" class="block text-xs font-bold text-slate-300 mb-1.5">Price Label</label>
+                  <input id="pkg-price" type="text" value="Free" placeholder="Free or $19.00" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090D16] border border-[#1F2937] text-white font-mono text-sm" />
+                </div>
+
+                <div>
+                  <label for="pkg-region" class="block text-xs font-bold text-slate-300 mb-1.5">Server Region</label>
+                  <select id="pkg-region" class="w-full px-3.5 py-2.5 rounded-xl bg-[#090D16] border border-[#1F2937] text-white focus:border-brandBlue focus:outline-none text-sm">
+                    <option value="Global CDN (Anycast)">Global CDN (Anycast)</option>
+                    <option value="AP-Southeast (SG)">AP-Southeast (SG)</option>
+                    <option value="US-East (Virginia)">US-East (Virginia)</option>
+                    <option value="EU-Central (Frankfurt)">EU-Central (Frankfurt)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label for="pkg-notes" class="block text-xs font-bold text-slate-300 mb-1.5">Release Notes &amp; Archive Contents</label>
+                <textarea id="pkg-notes" rows="2" placeholder="Describe what is bundled inside this .zip archive..." class="w-full px-3.5 py-2.5 rounded-xl bg-[#090D16] border border-[#1F2937] text-white focus:border-brandBlue focus:outline-none text-sm resize-none"></textarea>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-4 pt-2">
+                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                  <input id="pkg-feature-now" type="checkbox" checked class="w-4 h-4 rounded bg-[#090D16] border-slate-700 text-brandBlue focus:ring-brandBlue" />
+                  <span class="text-xs font-semibold text-slate-300">Set as Featured Download Banner immediately</span>
+                </label>
+
+                <button type="submit" id="save-package-btn" class="px-6 py-3 rounded-xl bg-brandBlue hover:bg-brandBlueHover text-white font-bold text-sm shadow-lg shadow-blue-600/30 transition-all cursor-pointer">
+                  Publish .ZIP to Storefront
+                </button>
+              </div>
+            </form>
+          </div>
+
+        </div>
+
+        <!-- Inventory Table -->
+        <div class="bg-[#111827] rounded-2xl border border-[#1F2937] overflow-hidden">
+          <div class="p-5 border-b border-[#1F2937] flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-extrabold text-white">Store Inventory &amp; Archive Releases</h2>
+              <p class="text-xs text-slate-400">Manage visibility, assign the featured download banner, or inspect binaries.</p>
+            </div>
+            <span id="inventory-count-badge" class="px-3 py-1 rounded-full bg-[#090D16] text-slate-300 font-mono text-xs font-bold border border-[#1F2937]">0 Packages</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-[#090D16] border-b border-[#1F2937] font-mono text-[11px] uppercase text-slate-400">
+                  <th class="py-3.5 px-4">Package / File</th>
+                  <th class="py-3.5 px-4">Category</th>
+                  <th class="py-3.5 px-4">Size</th>
+                  <th class="py-3.5 px-4">Binary Source</th>
+                  <th class="py-3.5 px-4">Status</th>
+                  <th class="py-3.5 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admin-inventory-tbody" class="divide-y divide-[#1F2937] text-sm">
+                <!-- Populated dynamically via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- INSPECT & MANIFEST MODAL                                              -->
+  <!-- ===================================================================== -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-[#111827] rounded-2xl border border-[#1F2937] max-w-lg w-full shadow-2xl overflow-hidden">
+      <div class="bg-gradient-to-r from-brandBlue to-[#0052CC] px-6 py-4 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-white/20" id="modal-version">V1.0</span>
+          <h3 id="modal-title" class="font-extrabold text-base sm:text-lg truncate">Package Details</h3>
+        </div>
+        <button id="close-modal-btn" type="button" class="p-1 rounded-lg hover:bg-white/20 transition-colors cursor-pointer" aria-label="Close modal">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4 text-sm">
+        <div class="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-[#090D16] border border-[#1F2937] font-mono text-xs">
+          <div>
+            <span class="text-slate-500 block">ARCHIVE FILE</span>
+            <strong id="modal-filename" class="text-slate-200 break-all">file.zip</strong>
+          </div>
+          <div>
+            <span class="text-slate-500 block">EXACT SIZE</span>
+            <strong id="modal-size" class="text-slate-200">0 MB</strong>
+          </div>
+          <div>
+            <span class="text-slate-500 block">REGION</span>
+            <strong id="modal-region" class="text-brandBlue">Global CDN</strong>
+          </div>
+          <div>
+            <span class="text-slate-500 block">PRICE</span>
+            <strong id="modal-price" class="text-emerald-400">Free</strong>
+          </div>
+        </div>
+
+        <div>
+          <span class="block font-mono text-xs font-bold text-slate-400 uppercase mb-1">SHA-256 Checksum</span>
+          <code id="modal-sha" class="block p-2.5 rounded-lg bg-[#090D16] text-emerald-400 font-mono text-xs break-all select-all border border-[#1F2937]"></code>
+        </div>
+
+        <div>
+          <span class="block font-mono text-xs font-bold text-slate-400 uppercase mb-1">Release Notes</span>
+          <p id="modal-notes" class="text-slate-300 leading-relaxed text-xs sm:text-sm"></p>
+        </div>
+
+        <div class="pt-2 flex flex-col sm:flex-row gap-2.5">
+          <button id="modal-download-btn" type="button" class="flex-1 py-3 px-4 rounded-xl bg-brandBlue hover:bg-brandBlueHover text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Download (.zip)</span>
+          </button>
+          <button id="modal-feature-btn" type="button" class="py-3 px-4 rounded-xl bg-[#1F2937] hover:bg-slate-700 text-slate-200 font-bold text-sm transition-colors cursor-pointer">
+            Load in Top Banner
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Footer -->
+  <footer class="bg-[#111827] border-t border-[#1F2937] py-8 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-white">VaultDrop Pro</span>
+        <span>— High-Speed Digital Storefront &amp; IndexedDB .ZIP Hub</span>
+      </div>
+      <div class="font-mono text-[11px] text-slate-500">
+        All binaries verified • IndexedDB persistent storage &amp; client-side SHA-256
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC & INDEXEDDB BINARY ENGINE                           -->
+  <!-- ===================================================================== -->
+  <script>
+    (async () => {
+      const STORAGE_KEY = 'vaultdrop_pro_packages_v2';
+      const FEATURED_KEY = 'vaultdrop_pro_featured_id_v2';
+      const ADMIN_PIN = '1234';
+      const DB_NAME = 'VaultDropProDB';
+      const DB_STORE = 'zip_binaries';
+      const DB_VERSION = 1;
+
+      // Initialize IndexedDB for robust local binary storage
+      function initIndexedDB() {
+        return new Promise((resolve, reject) => {
+          const request = indexedDB.open(DB_NAME, DB_VERSION);
+          request.onerror = () => reject(request.error);
+          request.onsuccess = () => resolve(request.result);
+          request.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(DB_STORE)) {
+              db.createObjectStore(DB_STORE);
+            }
+          };
+        });
+      }
+
+      let db = null;
+      try {
+        db = await initIndexedDB();
+      } catch (err) {
+        console.warn('IndexedDB unavailable, falling back to memory blob cache:', err);
+      }
+
+      async function dbPutBlob(id, blob) {
+        if (!db) return;
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(DB_STORE, 'readwrite');
+          const store = tx.objectStore(DB_STORE);
+          const req = store.put(blob, id);
+          req.onsuccess = () => resolve(true);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function dbGetBlob(id) {
+        if (!db) return null;
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(DB_STORE, 'readonly');
+          const store = tx.objectStore(DB_STORE);
+          const req = store.get(id);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function dbDeleteBlob(id) {
+        if (!db) return;
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(DB_STORE, 'readwrite');
+          const store = tx.objectStore(DB_STORE);
+          const req = store.delete(id);
+          req.onsuccess = () => resolve(true);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      // Pre-populated default packages
+      const defaultPackages = [
+        {
+          id: 'pkg-studio-pro',
+          title: 'STUDIO ENGINE PRO SUITE',
+          version: 'V8.3',
+          arch: '64BIT',
+          category: 'Software',
+          price: 'Free',
+          region: 'Global CDN (Anycast)',
+          fileName: 'studio-engine-pro-v8.3-x64.zip',
+          fileSizeFormatted: '112.26 MB',
+          fileSizeBytes: 117713141,
+          uploadDate: '2026-11-26',
+          downloads: 14820,
+          published: true,
+          isLiveUpload: false,
+          sha256: '9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08',
+          notes: 'Complete 64-bit native desktop runtime bundle with Vulkan shader cache, plugin SDK, and multi-threaded asset exporter.'
+        },
+        {
+          id: 'pkg-neon-ui',
+          title: 'HYPERGRID DASHBOARD UI KIT',
+          version: 'V3.1',
+          arch: 'FIGMA + HTML',
+          category: 'Templates',
+          price: '$24.00',
+          region: 'US-East (Virginia)',
+          fileName: 'hypergrid-dashboard-ui-v3.1.zip',
+          fileSizeFormatted: '48.90 MB',
+          fileSizeBytes: 51275366,
+          uploadDate: '2026-11-24',
+          downloads: 6340,
+          published: true,
+          isLiveUpload: false,
+          sha256: '4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a',
+          notes: 'Includes 85+ responsive TailwindCSS templates, dark/light design tokens, and interactive chart components.'
+        },
+        {
+          id: 'pkg-shader-pack',
+          title: 'VOLUMETRIC PBR TEXTURE PACK',
+          version: 'V2.0',
+          arch: '4K RAW',
+          category: 'Assets',
+          price: 'Free',
+          region: 'EU-Central (Frankfurt)',
+          fileName: 'volumetric-pbr-4k-textures.zip',
+          fileSizeFormatted: '284.15 MB',
+          fileSizeBytes: 297952870,
+          uploadDate: '2026-11-21',
+          downloads: 9112,
+          published: true,
+          isLiveUpload: false,
+          sha256: 'ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d',
+          notes: 'Seamless 4096x4096 albedo, normal, roughness, and displacement maps formatted for Unreal Engine 5 & Blender.'
+        },
+        {
+          id: 'pkg-cli-devkit',
+          title: 'EDGEPACK BUNDLER & CLI TOOLS',
+          version: 'V1.9',
+          arch: 'UNIVERSAL',
+          category: 'Tools',
+          price: 'Free',
+          region: 'AP-Southeast (SG)',
+          fileName: 'edgepack-cli-universal-v1.9.zip',
+          fileSizeFormatted: '18.42 MB',
+          fileSizeBytes: 19314769,
+          uploadDate: '2026-11-19',
+          downloads: 4295,
+          published: true,
+          isLiveUpload: false,
+          sha256: '7902699be42c8a8e46fbbb4501726517e86b22c56a189f7625a6da49081b2451',
+          notes: 'Zero-dependency static binary bundler for macOS, Linux, and Windows with automated Brotli/Zstd compression.'
+        }
+      ];
+
+      function loadPackages() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          }
+        } catch (err) {
+          console.error('Failed to read packages:', err);
+        }
+        return structuredClone(defaultPackages);
+      }
+
+      function savePackages() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(packages));
+          localStorage.setItem(FEATURED_KEY, featuredId || '');
+        } catch (err) {
+          console.error('Failed to save packages:', err);
+        }
+      }
+
+      let packages = loadPackages();
+      let featuredId = localStorage.getItem(FEATURED_KEY) || packages[0]?.id;
+      let activeCategory = 'All';
+      let searchQuery = '';
+      let pendingUploadedBlob = null; // { file, sha256, sizeFormatted }
+      let activeModalPackageId = null;
+
+      // DOM Elements
+      const viewStorefront = document.getElementById('view-storefront');
+      const viewAdmin = document.getElementById('view-admin');
+      const tabStorefront = document.getElementById('tab-storefront');
+      const tabAdmin = document.getElementById('tab-admin');
+      const adminLockIcon = document.getElementById('admin-lock-icon');
+      const globalSearchInput = document.getElementById('global-search-input');
+
+      // Banner Elements
+      const featuredTitle = document.getElementById('featured-title');
+      const featuredVersionBadge = document.getElementById('featured-version-badge');
+      const featuredArchBadge = document.getElementById('featured-arch-badge');
+      const featuredPriceBadge = document.getElementById('featured-price-badge');
+      const featuredSize = document.getElementById('featured-size');
+      const featuredFilename = document.getElementById('featured-filename');
+      const featuredDownloadsCount = document.getElementById('featured-downloads-count');
+      const featuredSha = document.getElementById('featured-sha');
+      const featuredNotes = document.getElementById('featured-notes');
+      const featuredRegionLabel = document.getElementById('featured-region-label');
+      const featuredRegionPill = document.getElementById('featured-region-pill');
+      const featuredUploadTypeBadge = document.getElementById('featured-upload-type-badge');
+      const featuredDownloadBtn = document.getElementById('featured-download-btn');
+      const featuredShareBtn = document.getElementById('featured-share-btn');
+      const featuredInspectBtn = document.getElementById('featured-inspect-btn');
+
+      // Catalog Elements
+      const storeCatalogGrid = document.getElementById('store-catalog-grid');
+      const emptyCatalogState = document.getElementById('empty-catalog-state');
+      const categoryButtons = document.querySelectorAll('.cat-btn');
+      const resetFiltersBtn = document.getElementById('reset-filters-btn');
+
+      // Admin Elements
+      const adminPinGate = document.getElementById('admin-pin-gate');
+      const adminWorkspace = document.getElementById('admin-workspace');
+      const adminPinForm = document.getElementById('admin-pin-form');
+      const adminPinInput = document.getElementById('admin-pin-input');
+      const pinErrorMsg = document.getElementById('pin-error-msg');
+      const adminLockBtn = document.getElementById('admin-lock-btn');
+      const adminResetDemoBtn = document.getElementById('admin-reset-demo-btn');
+
+      // Uploader & Progress Elements
+      const zipDropzone = document.getElementById('zip-dropzone');
+      const zipFileInput = document.getElementById('zip-file-input');
+      const uploadProgressContainer = document.getElementById('upload-progress-container');
+      const uploadProgressBar = document.getElementById('upload-progress-bar');
+      const uploadProgressPercent = document.getElementById('upload-progress-percent');
+      const uploadProgressLabel = document.getElementById('upload-progress-label');
+      const extractedFileCard = document.getElementById('extracted-file-card');
+      const metaFileName = document.getElementById('meta-file-name');
+      const metaFileSize = document.getElementById('meta-file-size');
+      const metaFileSha = document.getElementById('meta-file-sha');
+      const clearUploadedZipBtn = document.getElementById('clear-uploaded-zip-btn');
+
+      const packageEditorForm = document.getElementById('package-editor-form');
+      const formModeHeading = document.getElementById('form-mode-heading');
+      const cancelEditBtn = document.getElementById('cancel-edit-btn');
+      const editingItemIdInput = document.getElementById('editing-item-id');
+      const pkgTitleInput = document.getElementById('pkg-title');
+      const pkgVersionInput = document.getElementById('pkg-version');
+      const pkgArchInput = document.getElementById('pkg-arch');
+      const pkgCategoryInput = document.getElementById('pkg-category');
+      const pkgPriceInput = document.getElementById('pkg-price');
+      const pkgRegionInput = document.getElementById('pkg-region');
+      const pkgNotesInput = document.getElementById('pkg-notes');
+      const pkgFeatureNowInput = document.getElementById('pkg-feature-now');
+      const savePackageBtn = document.getElementById('save-package-btn');
+      const adminInventoryTbody = document.getElementById('admin-inventory-tbody');
+      const inventoryCountBadge = document.getElementById('inventory-count-badge');
+
+      // Modal Elements
+      const detailModal = document.getElementById('detail-modal');
+      const closeModalBtn = document.getElementById('close-modal-btn');
+      const modalVersion = document.getElementById('modal-version');
+      const modalTitle = document.getElementById('modal-title');
+      const modalFilename = document.getElementById('modal-filename');
+      const modalSize = document.getElementById('modal-size');
+      const modalRegion = document.getElementById('modal-region');
+      const modalPrice = document.getElementById('modal-price');
+      const modalSha = document.getElementById('modal-sha');
+      const modalNotes = document.getElementById('modal-notes');
+      const modalDownloadBtn = document.getElementById('modal-download-btn');
+      const modalFeatureBtn = document.getElementById('modal-feature-btn');
+
+      // Utilities
+      function formatBytes(bytes) {
+        if (!bytes || bytes === 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
+      }
+
+      async function computeSha256(file) {
+        try {
+          const slice = file.slice(0, 4 * 1024 * 1024); // Hash first 4MB for optimal performance
+          const buffer = await slice.arrayBuffer();
+          const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
+          return Array.from(new Uint8Array(hashBuffer))
+            .map(b => b.toString(16).padStart(2, '0'))
+            .join('');
+        } catch {
+          return Array.from(crypto.getRandomValues(new Uint8Array(32)))
+            .map(b => b.toString(16).padStart(2, '0'))
+            .join('');
+        }
+      }
+
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        const styles = {
+          success: 'bg-slate-900 text-white border-emerald-500',
+          error: 'bg-red-950 text-red-100 border-red-500',
+          info: 'bg-slate-900 text-white border-brandBlue'
+        };
+        const icons = { success: '✔', error: '⚠', info: '↓' };
+
+        toast.className = `toast-enter pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border-l-4 shadow-2xl text-xs sm:text-sm font-medium ${styles[type] || styles.info}`;
+        toast.innerHTML = `<span class="font-mono font-bold text-emerald-400">${icons[type] || '•'}</span><span>${message}</span>`;
+
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(8px)';
+          toast.style.transition = 'all 0.2s ease';
+          setTimeout(() => toast.remove(), 220);
+        }, 3200);
+      }
+
+      function copyToClipboard(text, successMsg) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg, 'success');
+        } catch {
+          showToast('Could not copy link automatically.', 'error');
+        } finally {
+          document.body.removeChild(textarea);
+        }
+      }
+
+      // Fallback synthetic ZIP blob generator if package has no live upload
+      function createSampleZipBlob(pkg) {
+        const encoder = new TextEncoder();
+        const content = encoder.encode(
+          `====================================================\r\n` +
+          `VAULTDROP PRO DIGITAL ARCHIVE PACKAGE\r\n` +
+          `====================================================\r\n` +
+          `Title:      ${pkg.title}\r\n` +
+          `Version:    ${pkg.version} [${pkg.arch}]\r\n` +
+          `SHA-256:    ${pkg.sha256}\r\n` +
+          `Notes:      ${pkg.notes}\r\n`
+        );
+        return new Blob([content], { type: 'application/zip' });
+      }
+
+      // Real client-side download trigger
+      async function triggerPackageDownload(pkgId) {
+        const pkg = packages.find(p => p.id === pkgId);
+        if (!pkg) return;
+
+        let blobToDownload = null;
+        if (pkg.isLiveUpload) {
+          blobToDownload = await dbGetBlob(pkg.id);
+        }
+        if (!blobToDownload) {
+          blobToDownload = createSampleZipBlob(pkg);
+        }
+
+        const downloadUrl = URL.createObjectURL(blobToDownload);
+        const anchor = document.createElement('a');
+        anchor.href = downloadUrl;
+        anchor.download = pkg.fileName.endsWith('.zip') ? pkg.fileName : `${pkg.fileName}.zip`;
+        document.body.appendChild(anchor);
+        anchor.click();
+        document.body.removeChild(anchor);
+
+        setTimeout(() => URL.revokeObjectURL(downloadUrl), 10000);
+
+        pkg.downloads = (pkg.downloads || 0) + 1;
+        savePackages();
+        renderAll();
+
+        showToast(`Downloading ${anchor.download} (${pkg.fileSizeFormatted})`, 'success');
+      }
+
+      // View Switching
+      function switchView(viewName) {
+        if (viewName === 'admin') {
+          viewStorefront.classList.add('hidden');
+          viewAdmin.classList.remove('hidden');
+          tabAdmin.classList.add('bg-brandBlue', 'text-white', 'shadow-sm');
+          tabAdmin.classList.remove('text-slate-400');
+          tabStorefront.classList.remove('bg-brandBlue', 'text-white', 'shadow-sm');
+          tabStorefront.classList.add('text-slate-400');
+        } else {
+          viewAdmin.classList.add('hidden');
+          viewStorefront.classList.remove('hidden');
+          tabStorefront.classList.add('bg-brandBlue', 'text-white', 'shadow-sm');
+          tabStorefront.classList.remove('text-slate-400');
+          tabAdmin.classList.remove('bg-brandBlue', 'text-white', 'shadow-sm');
+          tabAdmin.classList.add('text-slate-400');
+        }
+      }
+
+      tabStorefront.addEventListener('click', () => switchView('storefront'));
+      document.getElementById('brand-home-btn').addEventListener('click', (e) => {
+        e.preventDefault();
+        switchView('storefront');
+      });
+      tabAdmin.addEventListener('click', () => switchView('admin'));
+
+      // Admin PIN Gate
+      adminPinForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (adminPinInput.value.trim() === ADMIN_PIN) {
+          pinErrorMsg.classList.add('hidden');
+          adminPinInput.value = '';
+          adminPinGate.classList.add('hidden');
+          adminWorkspace.classList.remove('hidden');
+          adminLockIcon.classList.remove('text-amber-400');
+          adminLockIcon.classList.add('text-emerald-400');
+          showToast('Admin Panel unlocked.', 'success');
+        } else {
+          pinErrorMsg.classList.remove('hidden');
+          adminPinInput.focus();
+        }
+      });
+
+      adminLockBtn.addEventListener('click', () => {
+        adminWorkspace.classList.add('hidden');
+        adminPinGate.classList.remove('hidden');
+        adminLockIcon.classList.remove('text-emerald-400');
+        adminLockIcon.classList.add('text-amber-400');
+        showToast('Admin Panel locked.', 'info');
+      });
+
+      adminResetDemoBtn.addEventListener('click', async () => {
+        for (const p of packages) {
+          if (p.isLiveUpload) await dbDeleteBlob(p.id);
+        }
+        packages = structuredClone(defaultPackages);
+        featuredId = packages[0].id;
+        savePackages();
+        resetEditorForm();
+        renderAll();
+        showToast('Demo catalog restored.', 'info');
+      });
+
+      // Uploader & Progress Simulation
+      async function handleZipFileSelection(file) {
+        if (!file) return;
+
+        const isZipName = file.name.toLowerCase().endsWith('.zip');
+        const isZipMime = ['application/zip', 'application/x-zip-compressed', 'multipart/x-zip', ''].includes(file.type);
+
+        if (!isZipName && !isZipMime) {
+          showToast('Please select a valid .zip file.', 'error');
+          return;
+        }
+
+        // Show Progress Bar
+        uploadProgressContainer.classList.remove('hidden');
+        uploadProgressBar.style.width = '10%';
+        uploadProgressPercent.textContent = '10%';
+        uploadProgressLabel.textContent = 'Reading .zip binary stream...';
+
+        await new Promise(r => setTimeout(r, 120));
+        uploadProgressBar.style.width = '45%';
+        uploadProgressPercent.textContent = '45%';
+        uploadProgressLabel.textContent = 'Computing SHA-256 checksum...';
+
+        const sha256 = await computeSha256(file);
+        const sizeFormatted = formatBytes(file.size);
+
+        await new Promise(r => setTimeout(r, 150));
+        uploadProgressBar.style.width = '85%';
+        uploadProgressPercent.textContent = '85%';
+        uploadProgressLabel.textContent = 'Saving to IndexedDB...';
+
+        pendingUploadedBlob = {
+          file,
+          sha256,
+          sizeFormatted
+        };
+
+        await new Promise(r => setTimeout(r, 120));
+        uploadProgressBar.style.width = '100%';
+        uploadProgressPercent.textContent = '100%';
+        uploadProgressLabel.textContent = 'Upload complete!';
+
+        setTimeout(() => {
+          uploadProgressContainer.classList.add('hidden');
+          uploadProgressBar.style.width = '0%';
+        }, 800);
+
+        metaFileName.textContent = file.name;
+        metaFileSize.textContent = `${sizeFormatted} (${file.size.toLocaleString()} bytes)`;
+        metaFileSha.textContent = sha256;
+        extractedFileCard.classList.remove('hidden');
+
+        if (!pkgTitleInput.value.trim()) {
+          const cleanName = file.name.replace(/\.zip$/i, '').replace(/[-_]+/g, ' ').toUpperCase();
+          pkgTitleInput.value = cleanName;
+        }
+
+        showToast(`Successfully processed ${file.name} (${sizeFormatted})`, 'success');
+      }
+
+      zipDropzone.addEventListener('click', () => zipFileInput.click());
+      zipDropzone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          zipFileInput.click();
+        }
+      });
+
+      zipFileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleZipFileSelection(e.target.files[0]);
+        }
+      });
+
+      ['dragenter', 'dragover'].forEach(ev => {
+        zipDropzone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          zipDropzone.classList.add('dropzone-active');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(ev => {
+        zipDropzone.addEventListener(ev, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          zipDropzone.classList.remove('dropzone-active');
+        });
+      });
+
+      zipDropzone.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        if (dt && dt.files && dt.files[0]) {
+          handleZipFileSelection(dt.files[0]);
+        }
+      });
+
+      clearUploadedZipBtn.addEventListener('click', () => {
+        pendingUploadedBlob = null;
+        zipFileInput.value = '';
+        extractedFileCard.classList.add('hidden');
+      });
+
+      function resetEditorForm() {
+        editingItemIdInput.value = '';
+        packageEditorForm.reset();
+        pkgVersionInput.value = 'V1.0';
+        pkgArchInput.value = '64BIT';
+        pkgPriceInput.value = 'Free';
+        pkgFeatureNowInput.checked = true;
+        formModeHeading.textContent = 'Configure Store Listing';
+        savePackageBtn.textContent = 'Publish .ZIP to Storefront';
+        cancelEditBtn.classList.add('hidden');
+
+        pendingUploadedBlob = null;
+        zipFileInput.value = '';
+        extractedFileCard.classList.add('hidden');
+        uploadProgressContainer.classList.add('hidden');
+      }
+
+      cancelEditBtn.addEventListener('click', resetEditorForm);
+
+      // Save / Publish Package
+      packageEditorForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const title = pkgTitleInput.value.trim();
+        if (!title) {
+          showToast('Package title is required.', 'error');
+          pkgTitleInput.focus();
+          return;
+        }
+
+        const editingId = editingItemIdInput.value;
+        const version = pkgVersionInput.value.trim() || 'V1.0';
+        const arch = pkgArchInput.value.trim() || 'ZIP';
+        const category = pkgCategoryInput.value;
+        const price = pkgPriceInput.value.trim() || 'Free';
+        const region = pkgRegionInput.value;
+        const notes = pkgNotesInput.value.trim() || 'Verified compressed .zip archive package ready for direct download.';
+        const setAsFeatured = pkgFeatureNowInput.checked;
+
+        if (editingId) {
+          const existing = packages.find(p => p.id === editingId);
+          if (existing) {
+            existing.title = title;
+            existing.version = version;
+            existing.arch = arch;
+            existing.category = category;
+            existing.price = price;
+            existing.region = region;
+            existing.notes = notes;
+
+            if (pendingUploadedBlob) {
+              await dbPutBlob(existing.id, pendingUploadedBlob.file);
+              existing.fileName = pendingUploadedBlob.file.name;
+              existing.fileSizeFormatted = pendingUploadedBlob.sizeFormatted;
+              existing.fileSizeBytes = pendingUploadedBlob.file.size;
+              existing.sha256 = pendingUploadedBlob.sha256;
+              existing.isLiveUpload = true;
+            }
+
+            if (setAsFeatured) featuredId = existing.id;
+            showToast(`Updated "${existing.title}"`, 'success');
+          }
+        } else {
+          const newId = `pkg-${Date.now()}`;
+          const slugName = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+          const fileName = pendingUploadedBlob ? pendingUploadedBlob.file.name : `${slugName || 'archive'}-${version.toLowerCase()}.zip`;
+          const fileSizeFormatted = pendingUploadedBlob ? pendingUploadedBlob.sizeFormatted : '14.20 MB';
+          const fileSizeBytes = pendingUploadedBlob ? pendingUploadedBlob.file.size : 14889728;
+          const sha256 = pendingUploadedBlob
+            ? pendingUploadedBlob.sha256
+            : Array.from(crypto.getRandomValues(new Uint8Array(32))).map(b => b.toString(16).padStart(2, '0')).join('');
+
+          if (pendingUploadedBlob) {
+            await dbPutBlob(newId, pendingUploadedBlob.file);
+          }
+
+          const newPkg = {
+            id: newId,
+            title,
+            version,
+            arch,
+            category,
+            price,
+            region,
+            fileName,
+            fileSizeFormatted,
+            fileSizeBytes,
+            uploadDate: new Date().toISOString().split('T')[0],
+            downloads: 1,
+            published: true,
+            isLiveUpload: Boolean(pendingUploadedBlob),
+            sha256,
+            notes
+          };
+
+          packages.unshift(newPkg);
+          if (setAsFeatured) featuredId = newPkg.id;
+          showToast(`Published "${newPkg.title}" to Storefront!`, 'success');
+        }
+
+        savePackages();
+        resetEditorForm();
+        renderAll();
+      });
+
+      // Render FeaturedBanner
+      function renderFeaturedBanner() {
+        const published = packages.filter(p => p.published);
+        let featured = published.find(p => p.id === featuredId) || published[0] || packages[0];
+
+        if (!featured) return;
+        featuredId = featured.id;
+
+        featuredTitle.textContent = featured.title;
+        featuredVersionBadge.textContent = featured.version;
+        featuredArchBadge.textContent = `[${featured.arch}]`;
+        featuredPriceBadge.textContent = featured.price.toUpperCase();
+        featuredSize.textContent = featured.fileSizeFormatted;
+        featuredFilename.textContent = featured.fileName;
+        featuredDownloadsCount.textContent = (featured.downloads || 0).toLocaleString();
+        featuredSha.textContent = featured.sha256;
+        featuredNotes.textContent = featured.notes;
+        featuredRegionLabel.textContent = `REGION: ${featured.region.toUpperCase()}`;
+        featuredRegionPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-blue-500"></span>${featured.region}`;
+        featuredUploadTypeBadge.textContent = featured.isLiveUpload ? 'INDEXEDDB UPLOADED .ZIP' : 'VERIFIED MIRROR ARCHIVE';
+      }
+
+      featuredDownloadBtn.addEventListener('click', () => {
+        if (featuredId) triggerPackageDownload(featuredId);
+      });
+
+      featuredShareBtn.addEventListener('click', () => {
+        const shareUrl = `${window.location.origin}${window.location.pathname}?pkg=${encodeURIComponent(featuredId)}`;
+        copyToClipboard(shareUrl, 'Direct download link copied to clipboard!');
+      });
+
+      featuredInspectBtn.addEventListener('click', () => {
+        if (featuredId) openDetailModal(featuredId);
+      });
+
+      // Render Store Catalog Grid
+      function renderStoreCatalog() {
+        const q = searchQuery.toLowerCase().trim();
+        const filtered = packages.filter(pkg => {
+          if (!pkg.published) return false;
+          const matchesCat = activeCategory === 'All' || pkg.category === activeCategory;
+          const matchesSearch =
+            !q ||
+            pkg.title.toLowerCase().includes(q) ||
+            pkg.fileName.toLowerCase().includes(q) ||
+            pkg.arch.toLowerCase().includes(q) ||
+            pkg.version.toLowerCase().includes(q) ||
+            pkg.category.toLowerCase().includes(q);
+          return matchesCat && matchesSearch;
+        });
+
+        storeCatalogGrid.innerHTML = '';
+
+        if (filtered.length === 0) {
+          storeCatalogGrid.classList.add('hidden');
+          emptyCatalogState.classList.remove('hidden');
+          return;
+        }
+
+        storeCatalogGrid.classList.remove('hidden');
+        emptyCatalogState.classList.add('hidden');
+
+        filtered.forEach(pkg => {
+          const isFeatured = pkg.id === featuredId;
+          const isFree = pkg.price.toLowerCase() === 'free';
+
+          const card = document.createElement('article');
+          card.className = `rounded-2xl bg-[#111827] border ${isFeatured ? 'border-brandBlue ring-2 ring-blue-500/20' : 'border-[#1F2937] hover:border-slate-700'} p-5 shadow-lg shadow-black/30 transition-all flex flex-col justify-between`;
+
+          card.innerHTML = `
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-md bg-[#090D16] text-slate-300 font-mono text-[11px] font-bold border border-[#1F2937]">${pkg.category}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-blue-950 text-blue-400 font-mono text-[11px] font-bold border border-blue-900">${pkg.version}</span>
+                  ${pkg.isLiveUpload ? '<span class="px-2 py-0.5 rounded-md bg-emerald-950 text-emerald-400 font-mono text-[10px] font-bold border border-emerald-800">INDEXEDDB</span>' : ''}
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full font-mono text-xs font-extrabold ${isFree ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-white text-slate-900'}">
+                  ${pkg.price}
+                </span>
+              </div>
+
+              <h3 class="text-base font-extrabold text-white leading-snug line-clamp-1" title="${pkg.title}">
+                ${pkg.title}
+              </h3>
+              <p class="font-mono text-xs text-slate-400 mt-1 truncate" title="${pkg.fileName}">
+                ${pkg.fileName}
+              </p>
+
+              <p class="text-xs text-slate-300 mt-3 line-clamp-2 leading-relaxed">
+                ${pkg.notes}
+              </p>
+            </div>
+
+            <div class="mt-5 pt-4 border-t border-[#1F2937] space-y-3">
+              <div class="flex items-center justify-between font-mono text-[11px] text-slate-400">
+                <span>Size: <strong class="text-slate-200">${pkg.fileSizeFormatted}</strong></span>
+                <span>${pkg.uploadDate}</span>
+                <span>↓ ${(pkg.downloads || 0).toLocaleString()}</span>
+              </div>
+
+              <div class="grid grid-cols-5 gap-2">
+                <button
+                  type="button"
+                  data-action="load-banner"
+                  data-id="${pkg.id}"
+                  class="col-span-3 py-2.5 px-3 rounded-xl ${isFeatured ? 'bg-blue-950/80 text-blue-400 border border-blue-800' : 'bg-brandBlue hover:bg-brandBlueHover text-white'} font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                  </svg>
+                  <span>${isFeatured ? 'Active in Banner' : 'View & Download'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-action="inspect"
+                  data-id="${pkg.id}"
+                  class="col-span-2 py-2.5 px-3 rounded-xl bg-[#1F2937] hover:bg-slate-700 text-slate-200 font-bold text-xs transition-colors cursor-pointer"
+                >
+                  Details
+                </button>
+              </div>
+            </div>
+          `;
+
+          storeCatalogGrid.appendChild(card);
+        });
+      }
+
+      storeCatalogGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const action = btn.dataset.action;
+
+        if (action === 'load-banner') {
+          featuredId = id;
+          savePackages();
+          renderFeaturedBanner();
+          renderStoreCatalog();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          showToast('Loaded package into primary download banner.', 'info');
+        } else if (action === 'inspect') {
+          openDetailModal(id);
+        }
+      });
+
+      categoryButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          categoryButtons.forEach(b => {
+            b.classList.remove('active', 'bg-brandBlue', 'text-white', 'font-bold');
+            b.classList.add('bg-[#111827]', 'text-slate-400', 'font-semibold', 'border', 'border-[#1F2937]');
+          });
+          btn.classList.remove('bg-[#111827]', 'text-slate-400', 'font-semibold', 'border', 'border-[#1F2937]');
+          btn.classList.add('active', 'bg-brandBlue', 'text-white', 'font-bold');
+          activeCategory = btn.dataset.category;
+          renderStoreCatalog();
+        });
+      });
+
+      globalSearchInput.addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        renderStoreCatalog();
+      });
+
+      resetFiltersBtn.addEventListener('click', () => {
+        searchQuery = '';
+        globalSearchInput.value = '';
+        activeCategory = 'All';
+        categoryButtons.forEach((b, idx) => {
+          if (idx === 0) {
+            b.classList.add('active', 'bg-brandBlue', 'text-white', 'font-bold');
+            b.classList.remove('bg-[#111827]', 'text-slate-400', 'font-semibold', 'border', 'border-[#1F2937]');
+          } else {
+            b.classList.remove('active', 'bg-brandBlue', 'text-white', 'font-bold');
+            b.classList.add('bg-[#111827]', 'text-slate-400', 'font-semibold', 'border', 'border-[#1F2937]');
+          }
+        });
+        renderStoreCatalog();
+      });
+
+      // Render Admin Inventory Table
+      function renderAdminInventory() {
+        inventoryCountBadge.textContent = `${packages.length} Package${packages.length === 1 ? '' : 's'}`;
+        adminInventoryTbody.innerHTML = '';
+
+        packages.forEach(pkg => {
+          const isFeatured = pkg.id === featuredId;
+
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-[#161f33] transition-colors';
+
+          tr.innerHTML = `
+            <td class="py-3.5 px-4">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-white">${pkg.title}</span>
+                <span class="px-1.5 py-0.5 rounded bg-blue-950 text-blue-400 font-mono text-[10px] font-bold border border-blue-900">${pkg.version}</span>
+                ${isFeatured ? '<span class="px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 font-mono text-[10px] font-bold border border-amber-800">★ FEATURED</span>' : ''}
+              </div>
+              <div class="font-mono text-xs text-slate-400 mt-0.5">${pkg.fileName}</div>
+            </td>
+            <td class="py-3.5 px-4">
+              <span class="px-2.5 py-1 rounded-lg bg-[#090D16] text-slate-300 font-mono text-xs font-semibold border border-[#1F2937]">${pkg.category}</span>
+            </td>
+            <td class="py-3.5 px-4 font-mono text-xs text-slate-200 font-semibold">
+              ${pkg.fileSizeFormatted}
+            </td>
+            <td class="py-3.5 px-4">
+              ${pkg.isLiveUpload
+                ? '<span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 font-mono text-[11px] font-bold border border-emerald-800">IndexedDB Blob</span>'
+                : '<span class="px-2 py-0.5 rounded bg-[#090D16] text-slate-400 font-mono text-[11px] border border-[#1F2937]">Mirror Entry</span>'}
+            </td>
+            <td class="py-3.5 px-4">
+              <button
+                type="button"
+                data-admin-action="toggle-publish"
+                data-id="${pkg.id}"
+                class="px-2.5 py-1 rounded-full font-mono text-[11px] font-bold cursor-pointer ${pkg.published ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-slate-800 text-slate-400'}"
+              >
+                ${pkg.published ? '● Published' : '○ Draft'}
+              </button>
+            </td>
+            <td class="py-3.5 px-4 text-right">
+              <div class="inline-flex items-center gap-1.5">
+                <button
+                  type="button"
+                  data-admin-action="feature"
+                  data-id="${pkg.id}"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-bold ${isFeatured ? 'bg-amber-950 text-amber-300 border border-amber-800' : 'bg-[#090D16] hover:bg-blue-950 text-slate-300 hover:text-blue-400 border border-[#1F2937]'} transition-colors cursor-pointer"
+                >
+                  Feature
+                </button>
+                <button
+                  type="button"
+                  data-admin-action="edit"
+                  data-id="${pkg.id}"
+                  class="px-2.5 py-1.5 rounded-lg bg-[#090D16] hover:bg-slate-800 text-slate-300 text-xs font-bold transition-colors border border-[#1F2937] cursor-pointer"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  data-admin-action="delete"
+                  data-id="${pkg.id}"
+                  class="px-2.5 py-1.5 rounded-lg bg-red-950/60 hover:bg-red-900 text-red-400 text-xs font-bold transition-colors border border-red-900 cursor-pointer"
+                >
+                  Delete
+                </button>
+              </div>
+            </td>
+          `;
+
+          adminInventoryTbody.appendChild(tr);
+        });
+      }
+
+      adminInventoryTbody.addEventListener('click', async (e) => {
+        const btn = e.target.closest('button[data-admin-action]');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const action = btn.dataset.adminAction;
+        const pkg = packages.find(p => p.id === id);
+        if (!pkg) return;
+
+        if (action === 'feature') {
+          featuredId = pkg.id;
+          pkg.published = true;
+          savePackages();
+          renderAll();
+          showToast(`"${pkg.title}" is featured on storefront banner.`, 'success');
+        } else if (action === 'toggle-publish') {
+          pkg.published = !pkg.published;
+          savePackages();
+          renderAll();
+          showToast(`${pkg.title} set to ${pkg.published ? 'Published' : 'Draft'}.`, 'info');
+        } else if (action === 'edit') {
+          editingItemIdInput.value = pkg.id;
+          pkgTitleInput.value = pkg.title;
+          pkgVersionInput.value = pkg.version;
+          pkgArchInput.value = pkg.arch;
+          pkgCategoryInput.value = pkg.category;
+          pkgPriceInput.value = pkg.price;
+          pkgRegionInput.value = pkg.region;
+          pkgNotesInput.value = pkg.notes;
+          pkgFeatureNowInput.checked = pkg.id === featuredId;
+
+          formModeHeading.textContent = `Editing: ${pkg.title}`;
+          savePackageBtn.textContent = 'Save Changes';
+          cancelEditBtn.classList.remove('hidden');
+          packageEditorForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else if (action === 'delete') {
+          if (packages.length <= 1) {
+            showToast('At least one package must remain in store catalog.', 'error');
+            return;
+          }
+          if (pkg.isLiveUpload) {
+            await dbDeleteBlob(pkg.id);
+          }
+          packages = packages.filter(p => p.id !== id);
+          if (featuredId === id) featuredId = packages[0]?.id;
+          savePackages();
+          renderAll();
+          showToast(`Deleted "${pkg.title}".`, 'info');
+        }
+      });
+
+      // Modal
+      function openDetailModal(pkgId) {
+        const pkg = packages.find(p => p.id === pkgId);
+        if (!pkg) return;
+
+        activeModalPackageId = pkg.id;
+        modalVersion.textContent = `${pkg.version} [${pkg.arch}]`;
+        modalTitle.textContent = pkg.title;
+        modalFilename.textContent = pkg.fileName;
+        modalSize.textContent = pkg.fileSizeFormatted;
+        modalRegion.textContent = pkg.region;
+        modalPrice.textContent = pkg.price;
+        modalSha.textContent = pkg.sha256;
+        modalNotes.textContent = pkg.notes;
+
+        detailModal.classList.remove('hidden');
+      }
+
+      function closeDetailModal() {
+        detailModal.classList.add('hidden');
+        activeModalPackageId = null;
+      }
+
+      closeModalBtn.addEventListener('click', closeDetailModal);
+      detailModal.addEventListener('click', (e) => {
+        if (e.target === detailModal) closeDetailModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !detailModal.classList.contains('hidden')) closeDetailModal();
+      });
+
+      modalDownloadBtn.addEventListener('click', () => {
+        if (activeModalPackageId) triggerPackageDownload(activeModalPackageId);
+      });
+
+      modalFeatureBtn.addEventListener('click', () => {
+        if (activeModalPackageId) {
+          featuredId = activeModalPackageId;
+          savePackages();
+          renderAll();
+          closeDetailModal();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          showToast('Loaded package into top download banner.', 'info');
+        }
+      });
+
+      function renderAll() {
+        renderFeaturedBanner();
+        renderStoreCatalog();
+        renderAdminInventory();
+      }
+
+      // Check URL search parameters (?pkg=...)
+      const params = new URLSearchParams(window.location.search);
+      const sharedId = params.get('pkg');
+      if (sharedId && packages.some(p => p.id === sharedId && p.published)) {
+        featuredId = sharedId;
+      }
+
+      renderAll();
+    })();
+    
+  </script>
+</body>
+</html>

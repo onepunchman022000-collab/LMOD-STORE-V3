@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    
+    <!-- SEO START -->
+    <title>LMOD-FREE - Premium Game Mods by Loch</title>
+    <meta name="google-site-verification" content="beoj-ZvGK7-u7d6MCpl4kyG4WYIJ4mmyFEcbH_1Nqio" />
+    <meta name="description" content="ស្វែងរក និងទាញយក LMOD-FREE ដោយឥតគិតថ្លៃ។ គេហទំព័រផ្តល់ជូននូវ MOD ល្អៗជាច្រើនសម្រាប់អ្នក។ Download the best game mods instantly. Free, safe, and high-quality mods for your favorite games.">
+    <meta name="keywords" content="LMOD-FREE,LMOD-GM">
+    <meta name="author" content="Loch">
+    <meta name="robots" content="index, follow">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="LMOD-FREE - Premium Game Mods by Loch">
+    <meta property="og:description" content="Download the best game mods instantly. LMOD by Loch, free mod menu, safe and high-quality mods.">
+    <meta property="og:site_name" content="LMOD-FREE">
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:title" content="LMOD-FREE - Premium Game Mods by Loch">
+    <meta property="twitter:description" content="Download the best game mods instantly. LMOD by Loch, free mod menu, safe and high-quality mods.">
+    <!-- SEO END -->
+
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#8b5cf6">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-color: #0d0f17; --nav-bg: #131722; --card-bg: #1a1f2b;
+            --text-main: #ffffff; --text-muted: #8b92a5;
+            --primary: #8b5cf6; --primary-hover: #7c3aed;
+            --green: #10b981; --blue: #3b82f6; --border: #2a2f3d;
+            --danger: #ef4444; --warning: #f59e0b; --youtube: #ff0000;
+        }
+        [data-theme="light"] { --bg-color: #f3f4f6; --nav-bg: #ffffff; --card-bg: #ffffff; --text-main: #111827; --text-muted: #6b7280; --border: #e5e7eb; }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; transition: background-color 0.3s, color 0.3s; }
+        
+        html, body { background-color: var(--bg-color); color: var(--text-main); width: 100%; max-width: 100vw; }
+        html { overflow-x: hidden; }
+        body { overflow-x: clip; padding-top: 59px; }
+
+        #maintenance-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #0d0f17; z-index: 999999; display: none; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 20px; }
+        #maintenance-overlay i { font-size: 60px; color: var(--warning); margin-bottom: 20px; animation: pulse 2s infinite; }
+        #maintenance-overlay h1 { font-size: 24px; margin-bottom: 10px; }
+        #maintenance-overlay p { color: var(--text-muted); font-size: 14px; }
+
+        #announcement-banner { display: none; background: var(--warning); color: #000; text-align: center; padding: 8px 15px; font-size: 13px; font-weight: bold; position: sticky; top: 59px; z-index: 101; width: 100%; }
+
+        #loader { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: #0d0f17; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 9999; transition: opacity 0.5s ease; }
+        
+        .loader-content-wrapper { display: flex; flex-direction: column; justify-content: center; align-items: center; opacity: 0; transition: opacity 0.3s ease; }
+        .loader-content-wrapper.ready { opacity: 1; }
+
+        .loader-icon { width: 80px; height: 80px; background: var(--primary); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 30px; color: white; margin-bottom: 20px; box-shadow: 0 0 30px rgba(139, 92, 246, 0.5); animation: pulse 1.5s infinite; overflow: hidden; position: relative;}
+        .loader-icon img { width: 100%; height: 100%; object-fit: cover; display: none; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+        
+        .loader-title { color: white; font-size: 20px; font-weight: bold; margin-bottom: 10px; text-align: center; padding: 0 20px; }
+        .loader-subtitle { color: #8b92a5; font-size: 13px; margin-bottom: 30px; text-align: center; padding: 0 20px;}
+        .loader-bar { width: 150px; height: 3px; background: #2a2f3d; border-radius: 3px; overflow: hidden; }
+        .loader-progress { width: 0%; height: 100%; background: var(--primary); animation: load 1.5s forwards; }
+        @keyframes load { 0% { width: 0%; } 100% { width: 100%; } }
+
+        nav { 
+            background-color: var(--nav-bg); 
+            border-bottom: 1px solid var(--border); 
+            padding: 12px 15px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            z-index: 999; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        .nav-left { display: flex; align-items: center; gap: 10px; }
+        .logo { font-size: 18px; font-weight: bold; display: flex; align-items: center; gap: 6px; }
+        .logo i { color: var(--primary); }
+        .nav-right { display: flex; align-items: center; gap: 8px; }
+        .btn-install { background: var(--green); color: white; border: none; padding: 8px 12px; border-radius: 20px; font-weight: bold; cursor: pointer; font-size: 12px; display: none; gap: 6px;}
+        
+        .btn-join { background: var(--card-bg); border: 1px solid var(--border); color: var(--text-main); padding: 0 12px; height: 34px; border-radius: 20px; cursor: pointer; display: flex; justify-content: center; align-items: center; font-size: 12px; font-weight: bold; gap: 6px; }
+        .btn-join:hover { color: var(--primary); border-color: var(--primary); }
+
+        .theme-switch {
+            position: relative;
+            display: inline-block;
+            width: 52px;
+            height: 34px;
+            flex-shrink: 0;
+            margin-left: 2px;
+        }
+        .theme-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .theme-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            transition: .4s;
+            border-radius: 34px;
+        }
+        .theme-slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 3px;
+            bottom: 3px;
+            background-color: var(--primary);
+            transition: .4s;
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            z-index: 2;
+        }
+        .theme-switch input:checked + .theme-slider:before {
+            transform: translateX(18px);
+            background-color: var(--primary); 
+        }
+        .theme-switch .fa-sun, .theme-switch .fa-moon {
+            z-index: 1;
+            transition: opacity 0.3s;
+        }
+        .theme-switch input:checked + .theme-slider .fa-sun { opacity: 1; color: var(--warning); }
+        .theme-switch input:checked + .theme-slider .fa-moon { opacity: 0.3; }
+        .theme-switch input:not(:checked) + .theme-slider .fa-sun { opacity: 0.3; }
+        .theme-switch input:not(:checked) + .theme-slider .fa-moon { opacity: 1; color: #8b92a5; }
+
+        .hero { text-align: center; padding: 40px 15px; max-width: 100%; margin: 0 auto; width: 100%; position: relative;}
+        .live-status-badge { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 50px; padding: 6px 14px; display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); margin-bottom: 20px; font-weight: 500; box-shadow: 0 4px 15px rgba(0,0,0,0.2);}
+        .status-dot { width: 8px; height: 8px; background: var(--green); border-radius: 50%; box-shadow: 0 0 10px rgba(16, 185, 129, 0.6); animation: blink 1.5s infinite; }
+        @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+        .hero h1 { font-size: 28px; line-height: 1.2; margin-bottom: 12px; font-weight: 800; }
+        .gradient-text { background: linear-gradient(90deg, #8b5cf6, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .hero p { color: var(--text-muted); font-size: 14px; margin-bottom: 25px; padding: 0 10px; line-height: 1.5;}
+        .hero-buttons { display: flex; justify-content: center; gap: 10px; margin-bottom: 30px; flex-wrap: wrap;}
+        .btn-browse { background: var(--primary); color: white; border: none; padding: 12px 24px; border-radius: 8px; font-weight: bold; font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: background 0.2s; }
+        .btn-browse:hover { background: var(--primary-hover); }
+        .btn-safe { background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: var(--text-main); padding: 12px 24px; border-radius: 8px; font-weight: bold; font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: background 0.2s; }
+        .btn-safe:hover { background: rgba(255,255,255,0.1); }
+        .stats-container { display: flex; justify-content: center; gap: 30px; margin-top: 20px;}
+        .stat-item { display: flex; flex-direction: column; align-items: center;}
+        .stat-number { font-size: 24px; font-weight: 800; margin-bottom: 4px; line-height: 1;}
+        .stat-label { font-size: 8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; font-weight: bold;}
+        @media(min-width: 768px) {
+            .hero h1 { font-size: 44px; }
+            .hero p { font-size: 16px; max-width: 700px; margin: 0 auto 30px auto; }
+            .stats-container { gap: 50px; }
+            .stat-number { font-size: 32px; }
+            .stat-label { font-size: 9px; }
+            .live-status-badge { padding: 8px 18px; font-size: 13px; }
+        }
+
+        .categories-section { max-width: 100%; margin: 0 auto; padding: 10px 15px; width: 100%;}
+        .section-title { font-size: 18px; margin-bottom: 15px; }
+        .category-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 30px; width: 100%;}
+        @media(min-width: 992px) { .category-grid { grid-template-columns: repeat(4, 1fr); } }
+        .cat-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 15px 10px; text-align: center; cursor: pointer; position: relative; width: 100%;}
+        .cat-card.active { border-color: var(--primary); background: rgba(139, 92, 246, 0.05); }
+        .cat-card i { font-size: 20px; margin-bottom: 8px; color: var(--text-muted); }
+        .cat-card.active i { color: var(--primary); }
+        .cat-card h4 { font-size: 13px; margin-bottom: 2px; }
+        .cat-card p { font-size: 11px; color: var(--text-muted); }
+
+        .mods-section { max-width: 100%; margin: 0 auto; padding: 0 15px 40px; width: 100%;}
+        .mods-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .mod-grid { display: flex; flex-direction: column; gap: 15px; width: 100%; }
+        @media(min-width: 992px) { .mod-grid { display: grid; grid-template-columns: repeat(2, 1fr); } }
+        @media(min-width: 1200px) { .mod-grid { display: grid; grid-template-columns: repeat(3, 1fr); } }
+
+        .mod-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; width: 100%; }
+        
+        /* រូបភាពរីកតាមទំហំពិត */
+        .card-img { width: 100%; height: auto; min-height: 150px; background: #2a2f3d; position: relative; overflow: hidden; }
+        .card-img img { width: 100%; height: auto; display: block; object-fit: cover; transition: opacity 0.3s ease; }
+        
+        .badge { position: absolute; top: 10px; left: 10px; padding: 4px 8px; border-radius: 6px; font-size: 10px; font-weight: bold; z-index: 2;}
+        .badge.trending { background: #f59e0b; color: #000; }
+        .badge.featured { background: var(--primary); color: #fff; }
+        .badge.popular { background: var(--danger); color: #fff; }
+        .badge.new { background: var(--green); color: #fff; }
+
+        .carousel-nav-btn { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,0.6); color: white; border: none; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; z-index: 6; display: flex; justify-content: center; align-items: center; font-size: 16px; transition: background 0.2s; backdrop-filter: blur(2px); }
+        .carousel-nav-btn:hover { background: rgba(0,0,0,0.9); }
+        .carousel-nav-btn.prev { left: 10px; }
+        .carousel-nav-btn.next { right: 10px; }
+        .carousel-indicator { position: absolute; bottom: 10px; right: 10px; background: rgba(0,0,0,0.7); color: white; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: bold; z-index: 6; pointer-events: none; }
+        .play-btn-overlay { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(255, 0, 0, 0.9); color: white; border: none; border-radius: 50%; width: 60px; height: 60px; display: flex; justify-content: center; align-items: center; font-size: 24px; cursor: pointer; z-index: 5; box-shadow: 0 4px 15px rgba(0,0,0,0.6); transition: transform 0.2s, background-color 0.2s; }
+        .play-btn-overlay:hover { transform: translate(-50%, -50%) scale(1.1); background: #ff0000; }
+        .inline-video-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 15; background: #000; }
+        .inline-video-container iframe { width: 100%; height: 100%; border: none; }
+        .close-video-btn { position: absolute; top: 10px; right: 10px; z-index: 20; background: var(--danger); color: white; border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: bold; display: flex; align-items: center; gap: 6px; box-shadow: 0 3px 6px rgba(0,0,0,0.5); transition: background 0.2s; }
+        .close-video-btn:hover { background: #dc2626; }
+        .card-body { padding: 15px; flex: 1; display: flex; flex-direction: column; width: 100%;}
+        .card-title-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 5px; gap: 10px;}
+        .card-title { font-size: 16px; font-weight: bold; line-height: 1.3;}
+        .rating-group { display: flex; gap: 8px; font-size: 12px; font-weight: bold; white-space: nowrap;}
+        .rating-group .rate-item { display: flex; align-items: center; gap: 3px; }
+        .card-meta { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+        .uploader-tag { background: rgba(139, 92, 246, 0.1); color: var(--primary); padding: 3px 8px; border-radius: 4px; font-size: 10px; display: inline-block; margin-bottom: 10px; }
+        .card-desc { font-size: 13px; color: var(--text-muted); line-height: 1.4; margin-bottom: 15px; flex: 1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;}
+        .card-actions { display: flex; gap: 8px; width: 100%;}
+        .btn-dl { flex: 1; background: var(--primary); color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 6px; text-decoration: none; font-size: 14px;}
+        .btn-menu { flex: 1; background: transparent; border: 1px solid var(--border); color: var(--text-main); padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 6px; font-size: 14px;}
+        .btn-square { background: transparent; border: 1px solid var(--border); color: var(--text-muted); width: 45px; border-radius: 8px; cursor: pointer; display: flex; justify-content: center; align-items: center; font-size: 16px; position: relative;}
+        .btn-square.love.active { color: var(--danger); border-color: rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.05);}
+        .btn-square.rated.active { color: var(--warning); border-color: rgba(245, 158, 11, 0.3); background: rgba(245, 158, 11, 0.05);}
+        .btn-square.yt { color: var(--youtube); border-color: rgba(255, 0, 0, 0.3); background: rgba(255, 0, 0, 0.05);}
+        .btn-square.share { color: #3b82f6; border-color: rgba(59, 130, 246, 0.3); background: rgba(59, 130, 246, 0.05);}
+        .action-badge { position: absolute; top: -8px; right: -8px; background: var(--danger); color: white; font-size: 10px; width: 20px; height: 20px; border-radius: 50%; display: flex; justify-content: center; align-items: center; border: 2px solid var(--card-bg); font-weight: bold;}
+        .rating-badge { background: var(--warning); }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: none; justify-content: center; align-items: center; z-index: 1000; backdrop-filter: blur(5px); padding: 15px;}
+        .modal-content { background: var(--card-bg); width: 100%; max-width: 500px; border-radius: 16px; border: 1px solid var(--border); position: relative; max-height: 90vh; overflow-y: auto; padding: 0;}
+        .close-btn { position: absolute; top: 12px; right: 12px; background: rgba(0,0,0,0.6); border: none; color: white; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; z-index: 50; font-size: 16px; display: flex; justify-content: center; align-items: center; backdrop-filter: blur(2px);}
+
+        .detail-hero { height: auto; min-height: 200px; position: relative; background: #000; overflow: hidden; }
+        .detail-hero img { width: 100%; height: auto; display: block; object-fit: cover;}
+        .detail-body { padding: 20px; }
+        .detail-title { font-size: 18px; font-weight: bold; margin-bottom: 12px; line-height: 1.3;}
+        .detail-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px; }
+        .d-tag { background: var(--bg-color); border: 1px solid var(--border); padding: 4px 10px; border-radius: 20px; font-size: 11px; display: flex; align-items: center; gap: 5px; }
+        .d-tag i { color: var(--primary); }
+        .detail-stats { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 12px 0; margin-bottom: 15px; }
+        .d-stat h4 { font-size: 15px; margin-bottom: 3px; }
+        .d-stat p { font-size: 9px; color: var(--text-muted); text-transform: uppercase; font-weight: bold;}
+        .d-stat p i { color: var(--warning); }
+        .detail-desc { font-size: 13px; color: var(--text-muted); line-height: 1.5; margin-bottom: 20px; }
+        .feature-list { list-style: none; margin-bottom: 20px; }
+        .feature-list li { font-size: 13px; margin-bottom: 10px; display: flex; align-items: flex-start; gap: 8px; line-height: 1.4;}
+        .feature-list li i { color: var(--green); margin-top: 3px; }
+        .detail-actions { display: flex; gap: 10px; flex-wrap: wrap;}
+        .btn-main-dl { flex: 1; background: var(--primary); color: white; border: none; padding: 14px; border-radius: 10px; font-weight: bold; font-size: 14px; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 8px; text-decoration: none; min-width: 120px;}
+        .action-square { background: transparent; border: 1px solid var(--border); color: var(--text-muted); width: 45px; border-radius: 10px; cursor: pointer; display: flex; justify-content: center; align-items: center; font-size: 16px; position: relative;}
+        .action-square.love.active { color: var(--danger); border-color: rgba(239, 68, 68, 0.3); background: rgba(239, 68, 68, 0.05);}
+        .action-square.rated.active { color: var(--warning); border-color: rgba(245, 158, 11, 0.3); background: rgba(245, 158, 11, 0.05);}
+        .action-square.yt { color: var(--youtube); border-color: rgba(255, 0, 0, 0.3); background: rgba(255, 0, 0, 0.05);}
+        .action-square.share { color: #3b82f6; border-color: rgba(59, 130, 246, 0.3); background: rgba(59, 130, 246, 0.05);}
+
+        footer { background: var(--nav-bg); border-top: 1px solid var(--border); padding: 30px 20px; text-align: center; font-size: 12px; color: var(--text-muted); width: 100%;}
+
+        #toast-container { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 99999; display: flex; flex-direction: column; align-items: center; pointer-events: none; width: 100%; padding: 0 15px; }
+        .toast { background: rgba(0, 0, 0, 0.9); color: white; padding: 12px 25px; border-radius: 50px; font-size: 15px; font-weight: bold; display: flex; flex-direction: column; align-items: center; gap: 6px; opacity: 0; transform: scale(0.8); transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); border: 2px solid; white-space: nowrap; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
+        .toast.show { opacity: 1; transform: scale(1); }
+        .toast i { font-size: 32px; margin-bottom: 2px; }
+        .toast.rating { border-color: var(--warning); color: var(--warning); box-shadow: 0 0 20px rgba(245, 158, 11, 0.4); }
+        .toast.love { border-color: var(--danger); color: var(--danger); box-shadow: 0 0 20px rgba(239, 68, 68, 0.4); }
+        .toast.download { border-color: var(--primary); color: var(--primary); box-shadow: 0 0 20px rgba(139, 92, 246, 0.4); }
+        .toast.share { border-color: #3b82f6; color: #3b82f6; box-shadow: 0 0 20px rgba(59, 130, 246, 0.4); }
+
+        .scan-animation { width: 70px; height: 70px; margin: 0 auto 15px auto; position: relative; }
+        .scan-circle { width: 100%; height: 100%; border: 3px solid rgba(139, 92, 246, 0.2); border-top: 3px solid var(--primary); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .verify-grid { display: flex; flex-direction: column; gap: 8px; background: rgba(0,0,0,0.2); padding: 15px; border-radius: 10px; border: 1px solid var(--border); margin-top: 15px; transition: opacity 0.3s ease; }
+        .verify-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; border-bottom: 1px dashed rgba(255,255,255,0.1); padding-bottom: 6px; }
+        .verify-row:last-child { border-bottom: none; padding-bottom: 0; }
+        .verify-row span { color: var(--text-muted); }
+        .verify-row strong { color: var(--text-main); text-align: right; max-width: 65%; word-break: break-all; }
+
+        .community-link-item { display: flex; align-items: center; justify-content: space-between; padding: 15px; background: var(--bg-color); border: 1px solid var(--border); border-radius: 12px; transition: border-color 0.2s; text-decoration: none; margin-bottom: 10px;}
+        .community-link-item:hover { border-color: var(--primary); }
+        .community-icon-box { width: 45px; height: 45px; border-radius: 10px; display: flex; justify-content: center; align-items: center; color: white; font-size: 20px; overflow: hidden; margin-right: 15px; flex-shrink: 0;}
+        .community-icon-box img { width: 100%; height: 100%; object-fit: cover; }
+    </style>
+</head>
+<body>
+
+    <div id="maintenance-overlay">
+        <i class="fas fa-tools"></i>
+        <h1>Under Maintenance</h1>
+        <p>We are currently updating the system. Please check back later.</p>
+    </div>
+
+    <div id="announcement-banner"></div>
+    <div id="toast-container"></div>
+
+    <!-- Community Modal -->
+    <div class="modal-overlay" id="communityModal">
+        <div class="modal-content" style="max-width: 400px; padding: 0;">
+            <div class="overlay-header" style="display: flex; justify-content: space-between; padding: 20px; border-bottom: 1px solid var(--border); background: var(--bg-color); border-radius: 16px 16px 0 0;">
+                <h2 style="font-size: 18px; font-weight: bold;">Join Our Community</h2>
+                <button class="close-btn" onclick="closeModal('communityModal')" style="position: static; width: 30px; height: 30px; background: transparent;"><i class="fas fa-times"></i></button>
+            </div>
+            <div style="padding: 20px;">
+                <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 20px;">Connect with us for latest mods, updates, and support!</p>
+                <div id="communityLinksList"></div>
+                <div style="margin-top: 20px; padding: 15px; background: rgba(139, 92, 246, 0.1); border-radius: 8px; display: flex; gap: 10px; align-items: center;">
+                    <i class="fas fa-bell" style="color: var(--primary);"></i>
+                    <span style="font-size: 13px; color: var(--text-main);">Get instant notifications for new mods!</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="scanModal" style="z-index: 9999;">
+        <div class="modal-content" style="max-width: 340px; text-align: center; padding: 30px 20px; border-color: var(--primary);">
+            <div class="scan-animation" id="scan-spinner">
+                <div class="scan-circle"></div>
+                <i class="fas fa-search" id="scan-icon" style="font-size: 24px; color: var(--primary); position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);"></i>
+            </div>
+            <i class="fas fa-check-circle" id="scan-check" style="font-size: 50px; color: var(--green); margin-bottom: 15px; display: none;"></i>
+            
+            <h2 style="font-size: 18px; margin-bottom: 8px;" id="scan-title">Please wait...</h2>
+            <p style="color: var(--text-muted); font-size: 12px; margin-bottom: 15px;" id="scan-subtitle">Scanning device for compatibility</p>
+            
+            <div id="scanDetails" class="verify-grid" style="display: none; opacity: 0;">
+                <div class="verify-row"><span>Device:</span><strong id="scan-device">Unknown</strong></div>
+                <div class="verify-row"><span>Version:</span><strong id="scan-version">Unknown</strong></div>
+                <div class="verify-row"><span>Browser:</span><strong id="scan-browser">Unknown</strong></div>
+                <div class="verify-row"><span>Screen:</span><strong id="scan-screen">Unknown</strong></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="loader">
+        <div class="loader-content-wrapper" id="loader-wrapper">
+            <div class="loader-icon" id="loader-icon-box">
+                <img id="loader-img" src="" alt="Loader Image" onerror="this.style.display='none';document.getElementById('loader-default-icon').style.display='block';">
+                <i class="fas fa-cube" id="loader-default-icon"></i>
+            </div>
+            <div class="loader-title" id="loader-title-text">Loading...</div>
+            <div class="loader-subtitle" id="loader-subtitle-text"></div>
+            <div class="loader-bar"><div class="loader-progress"></div></div>
+        </div>
+    </div>
+
+    <nav>
+        <div class="nav-left">
+            <div class="logo"><i class="fas fa-cube"></i> <span id="logo-text">LMOD-FREE</span></div>
+        </div>
+        <div class="nav-right">
+            <button class="btn-install" id="installBtn" onclick="installPWA()"><i class="fas fa-download"></i> Install</button>
+            <button class="btn-join" onclick="openCommunityModal()" title="Join Community"><i class="fas fa-bullhorn"></i> Join Channels</button>
+            
+            <label class="theme-switch">
+                <input type="checkbox" id="theme-toggle-checkbox" onchange="toggleTheme()">
+                <span class="theme-slider">
+                    <i class="fas fa-sun" style="position: absolute; left: 8px; top: 50%; transform: translateY(-50%); font-size: 12px;"></i>
+                    <i class="fas fa-moon" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 12px;"></i>
+                </span>
+            </label>
+        </div>
+    </nav>
+
+    <section class="hero">
+        <div class="live-status-badge">
+            <span class="status-dot"></span>
+            <span><span id="live-mods-badge">0</span> mods · <span id="live-dl-badge">0</span> real downloads tracked</span>
+        </div>
+
+        <h1 id="hero-title">Download The Best<br><span class="gradient-text">Game Mods</span> Instantly</h1>
+        <p id="hero-subtitle">Discover, download, and manage thousands of high-quality mods for your favorite games.</p>
+
+        <div class="hero-buttons">
+            <button class="btn-browse" onclick="document.querySelector('.mods-section').scrollIntoView({behavior: 'smooth'})"><i class="fas fa-play"></i> Browse Mods</button>
+            <button class="btn-safe" onclick="document.getElementById('safetyModal').style.display='flex'"><i class="fas fa-shield-alt" style="color: var(--green);"></i> Is it safe?</button>
+        </div>
+
+        <div class="stats-container">
+            <div class="stat-item">
+                <h3 id="stat-downloads" class="stat-number">0</h3>
+                <p class="stat-label">DOWNLOADS</p>
+            </div>
+            <div class="stat-item">
+                <h3 id="stat-visits" class="stat-number">0</h3>
+                <p class="stat-label">TOTAL VISITS</p>
+            </div>
+            <div class="stat-item">
+                <h3 id="stat-mods" class="stat-number">0</h3>
+                <p class="stat-label">TOTAL MODS</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="categories-section">
+        <h2 class="section-title">Browse by Category</h2>
+        <div class="category-grid" id="categoryGrid"></div>
+    </section>
+
+    <section class="mods-section">
+        <div class="mods-header">
+            <h2 class="section-title" id="current-category-title">All Mods</h2>
+        </div>
+        <div class="mod-grid" id="modGrid"></div>
+    </section>
+
+    <div class="modal-overlay" id="safetyModal">
+        <div class="modal-content" style="max-width: 500px; text-align: left;">
+            <button class="close-btn" onclick="closeModal('safetyModal')"><i class="fas fa-times"></i></button>
+            <div style="padding: 25px;">
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 20px;">
+                    <i class="fas fa-shield-alt" style="color: var(--green); font-size: 32px;"></i>
+                    <h2 style="font-size: 22px; font-weight: bold; margin: 0;">Safe Mods Promise</h2>
+                </div>
+                <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 20px;">From Loch, to every player who downloads here</p>
+                <div style="margin-bottom: 20px;">
+                    <h4 style="display: flex; align-items: center; gap: 8px; font-size: 15px; margin-bottom: 10px;"><i class="fas fa-check-circle" style="color: var(--green);"></i> Our promise</h4>
+                    <p style="color: var(--text-muted); font-size: 13px; line-height: 1.5;" id="safe-promise-text">Every mod on LMOD-FREE is made or reviewed by Loch's team before it goes online. They are safe to use: <b>no virus, no malware, no spyware</b>, and nothing that steals your data. Our mods never ask for your passwords, your bank details or any payment.</p>
+                </div>
+                <div style="margin-bottom: 20px;">
+                    <h4 style="display: flex; align-items: center; gap: 8px; font-size: 15px; margin-bottom: 10px;"><i class="fas fa-lock" style="color: var(--warning);"></i> How to stay safe</h4>
+                    <ul id="safe-rules-list" style="color: var(--text-muted); font-size: 13px; line-height: 1.5; padding-left: 20px; margin-bottom: 0;">
+                        <!-- Dynamic -->
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="detailModal">
+        <div class="modal-content">
+            <button class="close-btn" onclick="closeModal('detailModal')"><i class="fas fa-times"></i></button>
+            <div class="detail-hero" id="detail-hero-container"></div>
+            <div class="detail-body">
+                <h2 class="detail-title" id="md-title">Mod Title</h2>
+                <div class="detail-tags">
+                    <span class="d-tag"><i class="fas fa-user"></i> by <span id="md-author">Loch</span></span>
+                    <span class="d-tag"><i class="fas fa-gamepad"></i> <span id="md-game">Game</span></span>
+                    <span class="d-tag"><i class="fas fa-tag"></i> <span id="md-version">Version 1.0</span></span>
+                </div>
+                <div style="margin-bottom: 15px;"><span class="uploader-tag"><i class="fas fa-user"></i> Uploaded by Owner</span></div>
+                <div class="detail-stats">
+                    <div class="d-stat"><h4 id="md-downloads">0</h4><p>Downloads</p></div>
+                    <div class="d-stat"><h4 id="md-rating">0</h4><p><i class="fas fa-star"></i> Ratings</p></div>
+                    <div class="d-stat"><h4 id="md-loves">0</h4><p><i class="fas fa-heart" style="color: var(--danger);"></i> Loves</p></div>
+                    <div class="d-stat"><h4 id="md-size">0MB</h4><p>Size</p></div>
+                </div>
+                <div class="detail-desc" id="md-desc">Description goes here...</div>
+                <ul class="feature-list" id="md-features"></ul>
+                <div class="detail-actions">
+                    <button id="md-download-btn" class="btn-main-dl" data-url="#" onclick="triggerDownload(currentModId, this.getAttribute('data-url'))"><i class="fas fa-download"></i> Download</button>
+                    <button class="action-square yt" id="md-video-btn" onclick="playDetailVideo()" title="Watch Video"><i class="fab fa-youtube"></i></button>
+                    <button class="action-square rated" id="rate-btn" onclick="triggerRating()"><i class="fas fa-star"></i><span class="action-badge rating-badge" id="md-rate-badge">0</span></button>
+                    <button class="action-square love" id="love-btn" onclick="triggerLove()"><i class="fas fa-heart"></i><span class="action-badge" id="md-love-badge">0</span></button>
+                    <button class="action-square share" onclick="shareMod(currentModId)" title="Share Mod"><i class="fas fa-share-alt"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer><p>&copy; 2026 LMOD-FREE. All rights reserved.</p></footer>
+
+    <script>
+        function esc(s) {
+            if (s == null) return '';
+            return String(s).replace(/[&<>"']/g, c => ({
+                '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+            }[c]));
+        }
+
+        let siteSettings = { maintenance: false, registrationOpen: true, downloadsEnabled: true, announcement: "", categories: [], communityLinks: [], safeRules: "" };
+        let currentUser = null;
+        let mods = [];
+        let currentModId = null;
+        let currentDetailImgIndex = 0;
+        let currentDetailImages = [];
+        let userCheckInterval = null;
+        let isScanning = false;
+        let deferredPrompt;
+        const installBtn = document.getElementById('installBtn');
+        let liveSyncInterval = null;
+
+        // Auto next Image Variables
+        let cardIntervals = {};
+        let autoSlideEnabled = true; // Global flag for auto slide
+
+        // --- SMOOTH NUMBER ANIMATION FUNCTION ---
+        function animateValue(obj, start, end, duration) {
+            if (!obj) return;
+            if (obj.animationFrameId) {
+                cancelAnimationFrame(obj.animationFrameId);
+            }
+            
+            let actualStart = (obj.currentAnimatedValue !== undefined) ? obj.currentAnimatedValue : start;
+            if (actualStart === end) {
+                obj.textContent = end.toLocaleString();
+                obj.currentAnimatedValue = end;
+                return;
+            }
+
+            let startTimestamp = null;
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const elapsed = timestamp - startTimestamp;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                const easeProgress = 1 - Math.pow(1 - progress, 3);
+                const currentVal = Math.round(actualStart + (end - actualStart) * easeProgress);
+                
+                obj.textContent = currentVal.toLocaleString();
+                obj.currentAnimatedValue = currentVal;
+
+                if (progress < 1) {
+                    obj.animationFrameId = window.requestAnimationFrame(step);
+                } else {
+                    obj.textContent = end.toLocaleString();
+                    obj.currentAnimatedValue = end;
+                    obj.animationFrameId = null;
+                }
+            };
+            obj.animationFrameId = window.requestAnimationFrame(step);
+        }
+
+        function updateStatWithAnimation(id, newValue) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            
+            const currentValue = el.currentAnimatedValue !== undefined 
+                ? el.currentAnimatedValue 
+                : (parseInt(el.innerText.replace(/,/g, '')) || 0);
+
+            if (currentValue !== newValue) {
+                animateValue(el, currentValue, newValue, 1200);
+            }
+        }
+        // --- END SMOOTH NUMBER ANIMATION ---
+
+        function timeAgo(ts) {
+            if (!ts) return '';
+            const now = Date.now();
+            const diff = Math.floor((now - ts) / 1000);
+            if (diff < 60) return diff + 's ago';
+            const mins = Math.floor(diff / 60);
+            if (mins < 60) return mins + 'm ago';
+            const hours = Math.floor(mins / 60);
+            if (hours < 24) return hours + 'h ago';
+            const days = Math.floor(hours / 24);
+            if (days < 30) return days + 'd ago';
+            const months = Math.floor(days / 30);
+            if (months < 12) return months + 'mo ago';
+            const years = Math.floor(months / 12);
+            return years + 'y ago';
+        }
+
+        function openCommunityModal() {
+            renderCommunityLinks();
+            document.getElementById('communityModal').style.display = 'flex';
+        }
+
+        function renderCommunityLinks() {
+            const container = document.getElementById('communityLinksList');
+            if (!siteSettings.communityLinks || siteSettings.communityLinks.length === 0) {
+                container.innerHTML = '<div style="text-align: center; color: var(--text-muted); font-size: 13px; padding: 20px 0;">No links added yet.</div>';
+                return;
+            }
+            container.innerHTML = siteSettings.communityLinks.map(link => {
+                let iconHtml = '';
+                if (link.image) {
+                    iconHtml = `<img src="${esc(link.image)}" alt="${esc(link.name)}">`;
+                } else {
+                    iconHtml = `<i class="fab ${esc(link.icon || 'fa-link')}"></i>`;
+                }
+                
+                let displayUrl = link.url;
+                try {
+                    const urlObj = new URL(link.url);
+                    displayUrl = '@' + urlObj.pathname.replace(/\//g, '');
+                    if (urlObj.hostname.includes('wa.me')) displayUrl = '@' + urlObj.pathname.replace(/\//g, '');
+                } catch(e) {}
+
+                return `
+                <a href="${esc(link.url)}" target="_blank" class="community-link-item">
+                    <div style="display: flex; align-items: center;">
+                        <div class="community-icon-box" style="background: ${esc(link.color || 'var(--primary)')};">
+                            ${iconHtml}
+                        </div>
+                        <div>
+                            <h4 style="color: var(--text-main); font-size: 15px; margin-bottom: 3px;">${esc(link.name)}</h4>
+                            <p style="color: var(--text-muted); font-size: 12px;">${esc(displayUrl)}</p>
+                        </div>
+                    </div>
+                    <i class="fas fa-chevron-right" style="color: var(--text-muted);"></i>
+                </a>
+                `;
+            }).join('');
+        }
+
+        async function shareMod(id) {
+            const mod = mods.find(m => m.id === id);
+            if (!mod) return;
+
+            const shareUrl = window.location.origin + window.location.pathname + '#mod-' + id;
+            const shareData = {
+                title: mod.title,
+                text: `Check out ${mod.title} on LMOD-FREE!`,
+                url: shareUrl
+            };
+
+            try {
+                if (navigator.share) {
+                    await navigator.share(shareData);
+                } else {
+                    await navigator.clipboard.writeText(shareUrl);
+                    showToast('share', 'Link copied to clipboard!');
+                }
+            } catch (err) {
+                console.log('Error sharing:', err);
+            }
+        }
+
+        async function getSmartLocation() {
+            if (localStorage.getItem('gm_device_id')) {
+                const cachedCountry = localStorage.getItem('gm_country');
+                if (cachedCountry) return cachedCountry;
+            }
+
+            try {
+                const position = await new Promise((resolve, reject) => {
+                    navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 3000, maximumAge: 60000 });
+                });
+                const lat = position.coords.latitude;
+                const lon = position.coords.longitude;
+                const res = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.countryCode) {
+                        const cc = data.countryCode.toUpperCase();
+                        localStorage.setItem('gm_country', cc);
+                        return cc;
+                    }
+                }
+            } catch (e) {
+                console.log("GPS denied or failed, falling back to system settings...");
+            }
+
+            const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            const tzCountryMap = {
+                'Asia/Phnom_Penh': 'KH', 'Asia/Bangkok': 'TH', 'Asia/Ho_Chi_Minh': 'VN', 'Asia/Singapore': 'SG', 'Asia/Kuala_Lumpur': 'MY', 'Asia/Jakarta': 'ID', 'Asia/Manila': 'PH', 'Asia/Yangon': 'MM', 'Asia/Vientiane': 'LA', 'Asia/Shanghai': 'CN', 'Asia/Tokyo': 'JP', 'Asia/Seoul': 'KR', 'Asia/Taipei': 'TW', 'Asia/Hong_Kong': 'HK', 'Asia/Kolkata': 'IN', 'Asia/Dhaka': 'BD', 'America/New_York': 'US', 'America/Chicago': 'US', 'America/Denver': 'US', 'America/Los_Angeles': 'US', 'Europe/London': 'GB', 'Europe/Paris': 'FR', 'Europe/Berlin': 'DE', 'Australia/Sydney': 'AU', 'Pacific/Auckland': 'NZ'
+            };
+            if (tzCountryMap[tz]) { localStorage.setItem('gm_country', tzCountryMap[tz]); return tzCountryMap[tz]; }
+
+            const locale = navigator.language || (navigator.languages && navigator.languages[0]);
+            if (locale && locale.includes('-')) {
+                const locCountry = locale.split('-')[1].toUpperCase();
+                if (locCountry.length === 2) { localStorage.setItem('gm_country', locCountry); return locCountry; }
+            }
+
+            try {
+                const res = await fetch('https://ipapi.co/json/');
+                if (res.ok) {
+                    const d = await res.json();
+                    if (d.country_code) { localStorage.setItem('gm_country', d.country_code); return d.country_code; }
+                }
+            } catch (e) {}
+            
+            return 'UN';
+        }
+
+        async function getHardwareInfo() {
+            const ua = navigator.userAgent;
+            let info = { os: "Unknown", version: "Unknown OS", device: "Unknown Device", browser: "Unknown" };
+            
+            if (navigator.userAgentData) {
+                try {
+                    const hints = await navigator.userAgentData.getHighEntropyValues(["platform", "platformVersion", "model"]);
+                    if (navigator.userAgentData.platform) info.os = navigator.userAgentData.platform;
+                    if (hints.platformVersion) {
+                        const majorVersion = hints.platformVersion.split(".")[0];
+                        info.version = info.os.toLowerCase() === 'android' ? `Android ${majorVersion}` : `${info.os} ${majorVersion}`;
+                    }
+                    if (hints.model && hints.model !== "K" && hints.model !== "wv") info.device = hints.model;
+                } catch (e) {}
+            }
+            
+            if (info.os === "Unknown" || info.os === "") {
+                if (/android/i.test(ua)) { 
+                    info.os = "Android"; 
+                    const match = ua.match(/Android\s([0-9\.]+)/); 
+                    info.version = match ? `Android ${match[1]}` : "Android"; 
+                }
+                else if (/iPad|iPhone|iPod/.test(ua)) { 
+                    info.os = "iOS"; 
+                    const match = ua.match(/OS\s([0-9_]+)/); 
+                    info.version = match ? `iOS ${match[1].replace(/_/g, '.')}` : "iOS"; 
+                }
+                else if (/windows/i.test(ua)) { 
+                    info.os = "Windows"; 
+                    const match = ua.match(/Windows NT ([0-9\.]+)/);
+                    if(match) {
+                        const ntVer = match[1];
+                        if(ntVer === '10.0') info.version = "Windows 10/11";
+                        else if(ntVer === '6.3') info.version = "Windows 8.1";
+                        else if(ntVer === '6.2') info.version = "Windows 8";
+                        else if(ntVer === '6.1') info.version = "Windows 7";
+                        else info.version = `Windows (${ntVer})`;
+                    } else { info.version = "Windows"; }
+                }
+                else if (/mac/i.test(ua)) { 
+                    info.os = "MacOS"; 
+                    const match = ua.match(/Mac OS X ([0-9_]+)/);
+                    info.version = match ? `MacOS ${match[1].replace(/_/g, '.')}` : "MacOS"; 
+                }
+                else if (/linux/i.test(ua)) { info.os = "Linux"; info.version = "Linux"; }
+            }
+            
+            if (info.device === "Unknown Device" || info.device === "" || info.device === "K" || info.device === "Android Phone" || info.device === "wv") {
+                if (info.os === "Android") {
+                    const match = ua.match(/Android\s[0-9\.]+;\s*([^;)]+)/);
+                    if (match && match[1]) {
+                        let raw = match[1].replace(/\s*Build.*/i, '').trim();
+                        if (raw !== "K" && raw !== "wv" && raw.length > 1 && !raw.includes("Mobile")) {
+                            if (raw.startsWith("SM-")) info.device = "Samsung " + raw;
+                            else if (raw.startsWith("CPH")) info.device = "OPPO " + raw;
+                            else if (raw.startsWith("M2") || raw.startsWith("M1")) info.device = "Xiaomi " + raw;
+                            else if (raw.startsWith("RMX")) info.device = "Realme " + raw;
+                            else if (raw.startsWith("V")) info.device = "Vivo " + raw;
+                            else info.device = raw;
+                        } else { 
+                            info.device = window.innerWidth > 600 ? "Android Tablet" : "Android Phone"; 
+                        }
+                    } else { 
+                        info.device = "Android Phone"; 
+                    }
+                } else if (info.os === "iOS") { 
+                    info.device = "Apple iPhone"; 
+                } else { 
+                    info.device = "Desktop PC"; 
+                }
+            }
+
+            if (ua.indexOf("SamsungBrowser") != -1) info.browser = "Samsung Internet";
+            else if (ua.indexOf("Opera") != -1 || ua.indexOf("OPR") != -1) info.browser = "Opera";
+            else if (ua.indexOf("Edg") != -1) info.browser = "Edge";
+            else if (ua.indexOf("Chrome") != -1) info.browser = "Chrome";
+            else if (ua.indexOf("Firefox") != -1) info.browser = "Firefox";
+            else if (ua.indexOf("Safari") != -1) info.browser = "Safari";
+
+            return info;
+        }
+
+        function showBlockPage(message) {
+            document.body.innerHTML = `
+                <div style="position:fixed; top:0; left:0; width:100vw; height:100vh; background:#0d0f17; z-index:2147483647; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:20px; font-family:'Segoe UI',sans-serif;">
+                    <i class="fas fa-ban" style="font-size:60px; color:#ef4444; margin-bottom:20px;"></i>
+                    <h1 style="font-size:24px; color:#fff; margin-bottom:10px;">Access Denied</h1>
+                    <p style="color:#8b92a5; font-size:14px; max-width:400px; line-height:1.5;">${esc(message)}</p>
+                </div>
+            `;
+        }
+
+        function showErrorPage(message) {
+            document.body.innerHTML = `
+                <div style="position:fixed; top:0; left:0; width:100vw; height:100vh; background:#0d0f17; z-index:2147483647; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:20px; font-family:'Segoe UI',sans-serif;">
+                    <i class="fas fa-exclamation-triangle" style="font-size:60px; color:#f59e0b; margin-bottom:20px;"></i>
+                    <h1 style="font-size:24px; color:#fff; margin-bottom:10px;">Connection Error</h1>
+                    <p style="color:#8b92a5; font-size:14px; max-width:400px; line-height:1.5; margin-bottom:20px;">${esc(message)}</p>
+                    <button onclick="location.reload()" style="background:#8b5cf6; color:#fff; border:none; padding:12px 24px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:14px;">Reload Page</button>
+                </div>
+            `;
+        }
+
+        async function autoLoginDevice() {
+            try {
+                const countryCode = await getSmartLocation();
+                const hw = await getHardwareInfo();
+
+                const fingerprint = btoa(hw.device + hw.version + hw.browser + window.screen.width + window.screen.height + window.devicePixelRatio).replace(/=/g, '');
+
+                let deviceId = localStorage.getItem('gm_device_id');
+                if (!deviceId) {
+                    deviceId = btoa(hw.device + hw.version + hw.browser + window.screen.width + window.screen.height).replace(/=/g, '');
+                    localStorage.setItem('gm_device_id', deviceId);
+                }
+
+                const r = await fetch('/api/auth-device', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ deviceId, country: countryCode, device: hw.device, version: hw.version, fingerprint })
+                });
+
+                let data = {};
+                try { data = await r.json(); } catch (_) {}
+
+                if (r.ok) {
+                    currentUser = data.user;
+                    localStorage.setItem('gm_current_user', JSON.stringify(currentUser));
+                    startUserLiveCheck();
+                    logActivity('register');
+                    return { ok: true };
+                }
+
+                if (r.status === 403 || (data && data.blocked)) {
+                    showBlockPage((data && data.error) || "Your device has been blocked by Owner.");
+                    return { ok: false, blocked: true };
+                }
+
+                showErrorPage((data && data.error) || "Unable to verify your device. Please try again.");
+                return { ok: false, error: true };
+            } catch (err) {
+                console.error('autoLoginDevice error:', err);
+                showErrorPage("Connection error. Please check your internet and reload the page.");
+                return { ok: false, error: true };
+            }
+        }
+
+        async function logActivity(type) {
+             try {
+                const payload = { type: type, userName: currentUser ? currentUser.name : "Anonymous" };
+                await fetch('/api/stats/log', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+             } catch(e){}
+        }
+
+        async function pingServerAction(type, id = null) {
+            try {
+                const payload = { userName: currentUser ? currentUser.name : "Anonymous" };
+                const options = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) };
+                if (type === 'visit') await fetch('/api/stats/visit', options);
+                else if (id) {
+                    const res = await fetch(`/api/stats/action/${type}/${id}`, options);
+                    const data = await res.json();
+                    return { ok: res.ok, data };
+                }
+            } catch (e) { return { ok: false }; }
+        }
+
+        function updateLiveStats() {
+            const modsCount = mods.length;
+            updateStatWithAnimation('stat-mods', modsCount);
+            document.getElementById('live-mods-badge').innerText = modsCount;
+
+            fetch('/api/stats').then(res => res.json()).then(stats => {
+                const dlCount = stats.global_downloads || 0;
+                const visitsCount = stats.visits || 0;
+
+                updateStatWithAnimation('stat-downloads', dlCount);
+                document.getElementById('live-dl-badge').textContent = dlCount;
+                
+                updateStatWithAnimation('stat-visits', visitsCount);
+                
+                if (stats.mods) {
+                    Object.keys(stats.mods).forEach(id => {
+                        const dlEl = document.getElementById(`dl-count-${id}`);
+                        const rtEl = document.getElementById(`card-rate-${id}`);
+                        const rtBadge = document.getElementById(`card-rate-badge-${id}`);
+                        const lvEl = document.getElementById(`card-love-text-${id}`);
+                        const lvBadge = document.getElementById(`card-love-badge-${id}`);
+                        
+                        if (dlEl) dlEl.innerText = stats.mods[id].downloads || 0;
+                        if (rtEl) rtEl.innerText = stats.mods[id].ratings || 0;
+                        if (rtBadge) rtBadge.innerText = stats.mods[id].ratings || 0;
+                        if (lvEl) lvEl.innerText = stats.mods[id].loves || 0;
+                        if (lvBadge) lvBadge.innerText = stats.mods[id].loves || 0;
+                        
+                        if (currentModId == id) {
+                            const mdDl = document.getElementById('md-downloads');
+                            const mdRt = document.getElementById('md-rating');
+                            const mdRateBd = document.getElementById('md-rate-badge');
+                            const mdLv = document.getElementById('md-loves');
+                            const mdLoveBd = document.getElementById('md-love-badge');
+                            if(mdDl) mdDl.innerText = stats.mods[id].downloads || 0;
+                            if(mdRt) mdRt.innerText = stats.mods[id].ratings || 0;
+                            if(mdRateBd) mdRateBd.innerText = stats.mods[id].ratings || 0;
+                            if(mdLv) mdLv.innerText = stats.mods[id].loves || 0;
+                            if(mdLoveBd) mdLoveBd.innerText = stats.mods[id].loves || 0;
+                        }
+                    });
+                }
+            }).catch(() => {});
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault(); deferredPrompt = e; installBtn.style.display = 'flex';
+        });
+
+        function installPWA() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then(() => { deferredPrompt = null; installBtn.style.display = 'none'; });
+            }
+        }
+
+        function showToast(type, message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            let iconClass = 'fas fa-heart';
+            if (type === 'rating') iconClass = 'fas fa-star';
+            else if (type === 'download') iconClass = 'fas fa-download';
+            else if (type === 'share') iconClass = 'fas fa-share-alt';
+            toast.innerHTML = `<i class="${iconClass}"></i><span>${esc(message)}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.add('show'), 10);
+            setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 300); }, 2000);
+        }
+
+        async function loadModsFromServer() {
+            try {
+                const r = await fetch('/api/mods');
+                if (r.status === 403) {
+                    try {
+                        const d = await r.json();
+                        if (d.blocked) { showBlockPage(d.error || 'This device has been blocked by Owner.'); return; }
+                    } catch (_) {}
+                }
+                mods = await r.json();
+                mods.forEach(m => {
+                    if (!m.images || m.images.length === 0) m.images = [m.img || 'https://via.placeholder.com/600x400?text=No+Image'];
+                    if (!m.img) m.img = m.images[0];
+                });
+                renderMods();
+                updateLiveStats();
+                if (liveSyncInterval) clearInterval(liveSyncInterval);
+                liveSyncInterval = setInterval(updateLiveStats, 5000);
+
+                // ចាប់ផ្តើមកំណត់រយៈពេល ២០ វិនាទី ដើម្បីបិទ Auto Slide
+                setTimeout(() => {
+                    autoSlideEnabled = false;
+                    Object.values(cardIntervals).forEach(intervalId => clearInterval(intervalId));
+                    cardIntervals = {}; // Clear the object
+                }, 20000); // 20,000 ms = ២០ វិនាទី
+
+                const hash = window.location.hash;
+                if (hash && hash.startsWith('#mod-')) {
+                    const id = parseInt(hash.replace('#mod-', ''));
+                    if (!isNaN(id)) openDetails(id);
+                }
+            } catch (e) { console.error('Failed to load mods', e); }
+        }
+
+        function getYouTubeID(url) {
+            if (!url) return null;
+            try {
+                const u = new URL(url);
+                if (u.protocol !== 'https:') return null;
+                if (!/(^|\.)youtube\.com$|(^|\.)youtu\.be$/.test(u.hostname)) return null;
+            } catch { return null; }
+            const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+            const match = url.match(regExp);
+            return (match && match[2].length === 11) ? match[2] : null;
+        }
+
+        // --- Auto Slide Function ---
+        function startCardAutoSlide(mod) {
+            if (!autoSlideEnabled) return; // កុំដំណើរការ ប្រសិនបើអស់រយៈពេល ២០ វិនាទី
+            if (cardIntervals[mod.id]) clearInterval(cardIntervals[mod.id]);
+            cardIntervals[mod.id] = setInterval(() => {
+                if (!autoSlideEnabled) {
+                    clearInterval(cardIntervals[mod.id]);
+                    return;
+                }
+                
+                const imgEl = document.getElementById(`card-img-${mod.id}`);
+                if (!imgEl || imgEl.style.display === 'none') return; 
+                
+                let currentIdx = parseInt(imgEl.getAttribute('data-index') || '0');
+                let nextIdx = (currentIdx + 1) % mod.images.length;
+                
+                imgEl.style.opacity = '0.5';
+                setTimeout(() => {
+                    imgEl.src = mod.images[nextIdx];
+                    imgEl.setAttribute('data-index', nextIdx);
+                    imgEl.style.opacity = '1';
+                    
+                    const indicatorEl = document.getElementById(`card-indicator-${mod.id}`);
+                    if (indicatorEl) indicatorEl.innerText = `${nextIdx + 1}/${mod.images.length}`;
+                }, 150);
+            }, 3500); 
+        }
+
+        function changeCardImage(modId, direction) {
+            const mod = mods.find(m => m.id === modId);
+            if (!mod || !mod.images || mod.images.length <= 1) return;
+            const imgEl = document.getElementById(`card-img-${modId}`);
+            if (!imgEl) return;
+            let currentIdx = parseInt(imgEl.getAttribute('data-index') || '0');
+            currentIdx = (currentIdx + direction + mod.images.length) % mod.images.length;
+            
+            imgEl.style.opacity = '0.5';
+            setTimeout(() => {
+                imgEl.src = mod.images[currentIdx];
+                imgEl.setAttribute('data-index', currentIdx);
+                imgEl.style.opacity = '1';
+                const indicatorEl = document.getElementById(`card-indicator-${modId}`);
+                if (indicatorEl) indicatorEl.innerText = `${currentIdx + 1}/${mod.images.length}`;
+            }, 150);
+
+            // Reset Auto-Slide Timer តែប្រសិនបើ autoSlideEnabled នៅតែ true
+            if (cardIntervals[modId]) {
+                clearInterval(cardIntervals[modId]);
+                if (autoSlideEnabled) {
+                    startCardAutoSlide(mod);
+                }
+            }
+        }
+
+        function changeDetailImage(direction) {
+            if (!currentDetailImages || currentDetailImages.length <= 1) return;
+            currentDetailImgIndex = (currentDetailImgIndex + direction + currentDetailImages.length) % currentDetailImages.length;
+            const imgEl = document.getElementById('md-image');
+            if (imgEl) imgEl.src = currentDetailImages[currentDetailImgIndex];
+            const indicatorEl = document.getElementById('detail-indicator');
+            if (indicatorEl) indicatorEl.innerText = `${currentDetailImgIndex + 1}/${currentDetailImages.length}`;
+        }
+
+        function renderMods(filterCat = 'all') {
+            // Clear all running intervals to prevent memory leak
+            Object.values(cardIntervals).forEach(clearInterval);
+            cardIntervals = {};
+
+            const grid = document.getElementById('modGrid');
+            grid.innerHTML = '';
+            let filtered = mods;
+            if (filterCat !== 'all') filtered = filtered.filter(m => m.category === filterCat);
+
+            filtered.forEach(mod => {
+                const hasLoved = localStorage.getItem(`gm_loved_${mod.id}`);
+                const hasRated = localStorage.getItem(`gm_rated_${mod.id}`);
+                
+                let overlayPlayBtnHtml = '';
+                if (mod.youtubeUrl && mod.youtubeUrl.trim() !== '') {
+                    overlayPlayBtnHtml = `<button class="play-btn-overlay" onclick="event.stopPropagation(); playInlineCard(${mod.id}, '${esc(mod.youtubeUrl)}')" title="Watch Video"><i class="fas fa-play" style="margin-left: 4px;"></i></button>`;
+                }
+
+                let carouselHtml = '';
+                if (mod.images && mod.images.length > 1) {
+                    carouselHtml = `
+                        <button class="carousel-nav-btn prev" onclick="event.stopPropagation(); changeCardImage(${mod.id}, -1)"><i class="fas fa-chevron-left"></i></button>
+                        <button class="carousel-nav-btn next" onclick="event.stopPropagation(); changeCardImage(${mod.id}, 1)"><i class="fas fa-chevron-right"></i></button>
+                        <div class="carousel-indicator" id="card-indicator-${mod.id}">1/${mod.images.length}</div>
+                    `;
+                }
+
+                const firstImage = mod.images && mod.images.length > 0 ? mod.images[0] : 'https://via.placeholder.com/600x400?text=No+Image';
+                const card = document.createElement('div');
+                card.className = 'mod-card';
+                card.innerHTML = `
+                    <div class="card-img" id="card-img-container-${mod.id}">
+                        <span class="badge ${mod.badge ? mod.badge.toLowerCase() : 'new'}">${esc(mod.badge || 'NEW')}</span>
+                        <img src="${esc(firstImage)}" id="card-img-${mod.id}" data-index="0" alt="${esc(mod.title)}" onerror="this.src='https://via.placeholder.com/600x400?text=No+Image'" style="transition: opacity 0.2s;">
+                        ${carouselHtml}
+                        ${overlayPlayBtnHtml}
+                    </div>
+                    <div class="card-body">
+                        <div class="card-title-row">
+                            <div class="card-title">${esc(mod.title)}</div>
+                            <div class="rating-group">
+                                <div class="rate-item" style="color: var(--warning);"><i class="fas fa-star"></i> <span id="card-rate-${mod.id}">0</span></div>
+                                <div class="rate-item" style="color: var(--danger);"><i class="fas fa-heart"></i> <span id="card-love-text-${mod.id}">0</span></div>
+                            </div>
+                        </div>
+                        <div class="card-meta">
+                            by ${esc(mod.author || 'Loch')} • ${esc(mod.game)} <span style="margin: 0 4px; opacity: 0.5;">|</span> <i class="fas fa-clock" style="font-size:10px; margin-right:2px;"></i> ${timeAgo(mod.id)}
+                        </div>
+                        <div><span class="uploader-tag"><i class="fas fa-user"></i> Uploaded by Owner</span></div>
+                        <div class="card-desc">${esc(mod.desc)}</div>
+                        <div class="card-stats" style="display:flex; gap:15px; font-size:11px; color:var(--text-muted); margin-bottom:15px;">
+                            <span><i class="fas fa-download"></i> <span id="dl-count-${mod.id}">0</span></span>
+                            <span><i class="fas fa-hdd"></i> ${esc(mod.size)}</span>
+                        </div>
+                        <div class="card-actions">
+                            <button class="btn-dl" data-url="${esc(mod.downloadUrl)}" style="background: var(--primary);" onclick="triggerDownload(${mod.id}, this.getAttribute('data-url'))"><i class="fas fa-download"></i> Download</button>
+                            <button class="btn-menu" onclick="openDetails(${mod.id})"><i class="fas fa-bars"></i> Menu</button>
+                            <button class="btn-square rated ${hasRated ? 'active' : ''}" onclick="triggerRating(${mod.id})"><i class="fas fa-star"></i><span class="action-badge rating-badge" id="card-rate-badge-${mod.id}">0</span></button>
+                            <button class="btn-square love ${hasLoved ? 'active' : ''}" onclick="triggerLove(${mod.id})"><i class="fas fa-heart"></i><span class="action-badge" id="card-love-badge-${mod.id}">0</span></button>
+                            <button class="btn-square share" onclick="shareMod(${mod.id})" title="Share"><i class="fas fa-share-alt"></i></button>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+
+                // ចាប់ផ្តើម Auto Slide ប្រសិនបើមានរូបភាពច្រើនជាង 1 និង Auto Slide នៅតែបើក
+                if (mod.images && mod.images.length > 1 && autoSlideEnabled) {
+                    startCardAutoSlide(mod);
+                }
+            });
+            updateLiveStats();
+        }
+
+        async function triggerDownload(id, url) {
+            if (!id || isScanning) return;
+            if (!siteSettings.downloadsEnabled) return showToast('download', 'Downloads are temporarily disabled by Owner.');
+            
+            isScanning = true;
+            const scanModal = document.getElementById('scanModal');
+            const scanDetails = document.getElementById('scanDetails');
+            const scanTitle = document.getElementById('scan-title');
+            const scanSubtitle = document.getElementById('scan-subtitle');
+            const scanIcon = document.getElementById('scan-icon');
+            const scanSpinner = document.getElementById('scan-spinner');
+            const scanCheck = document.getElementById('scan-check');
+            
+            scanTitle.innerText = "Verifying Device...";
+            scanSubtitle.innerText = "Scanning system compatibility";
+            scanIcon.className = "fas fa-search";
+            scanSpinner.style.display = "block";
+            scanCheck.style.display = "none";
+            scanDetails.style.display = 'none';
+            scanDetails.style.opacity = '0';
+            scanModal.style.display = 'flex';
+
+            const hw = await getHardwareInfo();
+            document.getElementById('scan-device').innerText = hw.device;
+            document.getElementById('scan-version').innerText = hw.version;
+            document.getElementById('scan-browser').innerText = hw.browser;
+            document.getElementById('scan-screen').innerText = `${window.screen.width}x${window.screen.height}`;
+
+            await new Promise(resolve => setTimeout(resolve, 1500));
+            
+            scanTitle.innerText = "Device Verified";
+            scanSubtitle.innerText = "Preparing your download...";
+            scanSpinner.style.display = "none";
+            scanCheck.style.display = "block";
+            scanDetails.style.display = 'block';
+            setTimeout(() => { scanDetails.style.opacity = '1'; }, 10);
+
+            await new Promise(resolve => setTimeout(resolve, 1200));
+
+            scanModal.style.display = 'none';
+            isScanning = false;
+
+            const result = await pingServerAction('download', id);
+            
+            if (result.ok) {
+                if (result.data && result.data.counted) await updateLiveStats();
+                if (url && url !== '#' && url !== '') {
+                    const a = document.createElement('a');
+                    a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+                    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+                }
+                showToast('download', 'Download started!');
+            } else {
+                showToast('download', result.data ? result.data.error : 'Download failed.');
+            }
+        }
+
+        function triggerLove(id) {
+            const modId = id || currentModId;
+            if (!modId) return;
+            const hasLoved = localStorage.getItem(`gm_loved_${modId}`);
+
+            if (!hasLoved) {
+                localStorage.setItem(`gm_loved_${modId}`, 'true');
+                const loveBtn = document.getElementById('love-btn');
+                if (loveBtn && currentModId === modId) loveBtn.classList.add('active');
+                renderMods();
+                showToast('love', 'Thanks for loves!');
+                pingServerAction('love', modId).then(() => updateLiveStats());
+            } else { showToast('love', 'You already loved this mod!'); }
+        }
+
+        function triggerRating(id) {
+            const modId = id || currentModId;
+            if (!modId) return;
+            const hasRated = localStorage.getItem(`gm_rated_${modId}`);
+
+            if (!hasRated) {
+                localStorage.setItem(`gm_rated_${modId}`, 'true');
+                const rateBtn = document.getElementById('rate-btn');
+                if (rateBtn && currentModId === modId) rateBtn.classList.add('active');
+                renderMods();
+                showToast('rating', 'Thanks for rating!');
+                pingServerAction('rating', modId).then(() => updateLiveStats());
+            } else { showToast('rating', 'You already rated this mod!'); }
+        }
+
+        function playInlineCard(modId, url) {
+            const videoId = getYouTubeID(url);
+            if (!videoId) return alert("Invalid YouTube Link");
+            const container = document.getElementById(`card-img-container-${modId}`);
+            
+            Array.from(container.children).forEach(child => { 
+                if (!child.classList.contains('inline-video-container')) child.style.display = 'none'; 
+            });
+            
+            if (cardIntervals[modId]) {
+                clearInterval(cardIntervals[modId]);
+            }
+
+            const videoWrap = document.createElement('div');
+            videoWrap.className = 'inline-video-container';
+            videoWrap.style.height = container.offsetHeight + 'px'; 
+            videoWrap.innerHTML = `<iframe src="https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0" allow="autoplay; encrypted-media" allowfullscreen></iframe><button class="close-video-btn" onclick="closeInlineCard(${modId})"><i class="fas fa-times"></i> Close</button>`;
+            container.appendChild(videoWrap);
+        }
+
+        function closeInlineCard(modId) {
+            const container = document.getElementById(`card-img-container-${modId}`);
+            const videoWrap = container.querySelector('.inline-video-container');
+            if (videoWrap) videoWrap.remove();
+            Array.from(container.children).forEach(child => child.style.display = '');
+            
+            const mod = mods.find(m => m.id === modId);
+            if (mod && mod.images && mod.images.length > 1 && autoSlideEnabled) {
+                startCardAutoSlide(mod);
+            }
+        }
+
+        function playDetailVideo() {
+            const mod = mods.find(m => m.id === currentModId);
+            if (!mod || !mod.youtubeUrl) return;
+            const videoId = getYouTubeID(mod.youtubeUrl);
+            if (!videoId) return alert("Invalid YouTube Link");
+            const container = document.getElementById('detail-hero-container');
+            Array.from(container.children).forEach(child => { if (!child.classList.contains('inline-video-container')) child.style.display = 'none'; });
+            const videoWrap = document.createElement('div');
+            videoWrap.className = 'inline-video-container';
+            videoWrap.style.height = container.offsetHeight + 'px';
+            videoWrap.innerHTML = `<iframe src="https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0" allow="autoplay; encrypted-media" allowfullscreen></iframe><button class="close-video-btn" onclick="closeDetailVideo()"><i class="fas fa-times"></i> Close</button>`;
+            container.appendChild(videoWrap);
+        }
+
+        function closeDetailVideo() {
+            const container = document.getElementById('detail-hero-container');
+            const videoWrap = container.querySelector('.inline-video-container');
+            if (videoWrap) videoWrap.remove();
+            Array.from(container.children).forEach(child => child.style.display = '');
+        }
+
+        function openDetails(id) {
+            const mod = mods.find(m => m.id === id);
+            if (!mod) return;
+            currentModId = id;
+            currentDetailImages = mod.images || [mod.img || 'https://via.placeholder.com/600x400'];
+            currentDetailImgIndex = 0;
+
+            let carouselHtml = '';
+            if (currentDetailImages.length > 1) {
+                carouselHtml = `<button class="carousel-nav-btn prev" onclick="changeDetailImage(-1)"><i class="fas fa-chevron-left"></i></button><button class="carousel-nav-btn next" onclick="changeDetailImage(1)"><i class="fas fa-chevron-right"></i></button><div class="carousel-indicator" id="detail-indicator">1/${currentDetailImages.length}</div>`;
+            }
+
+            let overlayPlayBtnHtml = '';
+            if (mod.youtubeUrl && mod.youtubeUrl.trim() !== '') {
+                overlayPlayBtnHtml = `<button class="play-btn-overlay" onclick="playDetailVideo()" title="Watch Video"><i class="fas fa-play" style="margin-left: 4px;"></i></button>`;
+            }
+
+            const container = document.getElementById('detail-hero-container');
+            container.innerHTML = `<img src="${esc(currentDetailImages[0])}" id="md-image" alt="Mod Image">${carouselHtml}${overlayPlayBtnHtml}`;
+
+            document.getElementById('md-title').innerText = mod.title;
+            document.getElementById('md-author').innerText = mod.author || 'Loch';
+            document.getElementById('md-game').innerText = mod.game;
+            document.getElementById('md-version').innerText = `Version ${mod.version || '1.0'}`;
+            document.getElementById('md-size').innerText = mod.size || '0MB';
+            document.getElementById('md-desc').innerText = mod.desc;
+            document.getElementById('md-download-btn').setAttribute('data-url', mod.downloadUrl || '#');
+            
+            const videoBtn = document.getElementById('md-video-btn');
+            videoBtn.style.display = (mod.youtubeUrl && mod.youtubeUrl.trim() !== '') ? 'flex' : 'none';
+
+            const hasLoved = localStorage.getItem(`gm_loved_${mod.id}`);
+            const hasRated = localStorage.getItem(`gm_rated_${mod.id}`);
+
+            const loveBtn = document.getElementById('love-btn');
+            const rateBtn = document.getElementById('rate-btn');
+            if (hasLoved) loveBtn.classList.add('active'); else loveBtn.classList.remove('active');
+            if (hasRated) rateBtn.classList.add('active'); else rateBtn.classList.remove('active');
+
+            document.getElementById('md-downloads').innerText = 0;
+            document.getElementById('md-loves').innerText = 0;
+            document.getElementById('md-love-badge').innerText = 0;
+            document.getElementById('md-rating').innerText = 0;
+            document.getElementById('md-rate-badge').innerText = 0;
+
+            const featureList = document.getElementById('md-features');
+            featureList.innerHTML = '';
+            if (mod.features && mod.features.length > 0) {
+                mod.features.forEach(f => {
+                    if (!f.trim()) return;
+                    const li = document.createElement('li');
+                    li.innerHTML = `<i class="fas fa-check"></i> <span>${esc(f)}</span>`;
+                    featureList.appendChild(li);
+                });
+            } else { featureList.innerHTML = '<li><i class="fas fa-check"></i> <span>No features listed.</span></li>'; }
+
+            window.location.hash = 'mod-' + id;
+
+            document.getElementById('detailModal').style.display = 'flex';
+            updateLiveStats();
+        }
+
+        function renderCategories() {
+            const grid = document.getElementById('categoryGrid');
+            grid.innerHTML = `<div class="cat-card active" onclick="filterCategory('all', this)">
+                <i class="fas fa-gamepad"></i><h4>All Mods</h4>
+            </div>`;
+            
+            if (siteSettings.categories) {
+                siteSettings.categories.forEach(cat => {
+                    grid.innerHTML += `
+                    <div class="cat-card" onclick="filterCategory('${esc(cat.id)}', this)">
+                        <i class="fas ${esc(cat.icon || 'fa-tag')}"></i><h4>${esc(cat.name)}</h4>
+                    </div>`;
+                });
+            }
+        }
+
+        function filterCategory(category, element) {
+            document.querySelectorAll('.cat-card').forEach(card => card.classList.remove('active'));
+            element.classList.add('active');
+            
+            let title = 'All Mods';
+            if (category !== 'all' && siteSettings.categories) {
+                const catObj = siteSettings.categories.find(c => c.id === category);
+                if (catObj) title = catObj.name;
+            }
+            document.getElementById('current-category-title').innerText = title;
+            renderMods(category);
+        }
+
+        function toggleTheme() {
+            const body = document.body;
+            const checkbox = document.getElementById('theme-toggle-checkbox');
+            if (checkbox.checked) {
+                body.setAttribute('data-theme', 'light');
+                localStorage.setItem('gm_theme', 'light');
+            } else {
+                body.removeAttribute('data-theme');
+                localStorage.setItem('gm_theme', 'dark');
+            }
+        }
+
+        if (localStorage.getItem('gm_theme') === 'light') {
+            document.body.setAttribute('data-theme', 'light');
+            const cb = document.getElementById('theme-toggle-checkbox');
+            if (cb) cb.checked = true;
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).style.display = 'none';
+            if (id === 'detailModal') {
+                closeDetailVideo();
+                history.replaceState(null, null, window.location.pathname + window.location.search);
+            }
+        }
+
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal-overlay') && event.target.id !== 'userAuthModal' && event.target.id !== 'scanModal' && event.target.id !== 'communityModal') {
+                event.target.style.display = 'none';
+                if (event.target.id === 'detailModal') {
+                    closeDetailVideo();
+                    history.replaceState(null, null, window.location.pathname + window.location.search);
+                }
+            }
+        }
+
+        function startUserLiveCheck() {
+            if (userCheckInterval) clearInterval(userCheckInterval);
+            userCheckInterval = setInterval(async () => {
+                if (!currentUser) return;
+                try {
+                    const r = await fetch('/api/user-verify', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ id: currentUser.id })
+                    });
+                    const vData = await r.json();
+                    if (!vData.ok) {
+                        showBlockPage('Your device has been blocked by the Owner.');
+                        localStorage.removeItem('gm_current_user');
+                        currentUser = null;
+                        if (userCheckInterval) clearInterval(userCheckInterval);
+                    }
+                } catch (e) {}
+            }, 5000);
+        }
+
+        function sendOffline() {
+            if (!currentUser) return;
+            const data = JSON.stringify({ id: currentUser.id });
+            if (navigator.sendBeacon) {
+                navigator.sendBeacon('/api/user-offline', new Blob([data], { type: 'application/json' }));
+            } else {
+                fetch('/api/user-offline', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: data, keepalive: true });
+            }
+        }
+
+        window.addEventListener('pagehide', sendOffline);
+        window.addEventListener('beforeunload', sendOffline);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') { sendOffline(); }
+            else if (document.visibilityState === 'visible') {
+                if (currentUser) {
+                    fetch('/api/user-verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: currentUser.id }) }).catch(() => {});
+                }
+            }
+        });
+
+        window.addEventListener('load', async () => {
+            if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+
+            try {
+                const setRes = await fetch('/api/settings');
+                siteSettings = await setRes.json();
+
+                if (siteSettings.maintenance) {
+                    document.getElementById('loader').style.display = 'none';
+                    document.getElementById('maintenance-overlay').style.display = 'flex';
+                    return;
+                }
+
+                if (siteSettings.announcement) {
+                    const banner = document.getElementById('announcement-banner');
+                    banner.innerText = siteSettings.announcement;
+                    banner.style.display = 'block';
+                }
+
+                if (siteSettings.loaderTitle) document.getElementById('loader-title-text').innerText = siteSettings.loaderTitle;
+                if (siteSettings.loaderSubtitle) document.getElementById('loader-subtitle-text').innerText = siteSettings.loaderSubtitle;
+                if (siteSettings.loaderImage) {
+                    const img = document.getElementById('loader-img');
+                    const icon = document.getElementById('loader-default-icon');
+                    img.src = siteSettings.loaderImage;
+                    img.style.display = 'block';
+                    icon.style.display = 'none';
+                }
+
+                document.getElementById('loader-wrapper').classList.add('ready');
+
+                if (siteSettings.heroTitle) {
+                    let titleText = siteSettings.heroTitle;
+                    if (titleText.includes('Game Mods')) titleText = titleText.replace('Game Mods', '<span class="gradient-text">Game Mods</span>');
+                    document.getElementById('hero-title').innerHTML = titleText;
+                }
+                if (siteSettings.heroSubtitle) document.getElementById('hero-subtitle').innerText = siteSettings.heroSubtitle;
+                if (siteSettings.safePromise) document.getElementById('safe-promise-text').innerText = siteSettings.safePromise;
+                
+                if (siteSettings.safeRules) {
+                    const rulesList = document.getElementById('safe-rules-list');
+                    rulesList.innerHTML = siteSettings.safeRules.split('\n').filter(r => r.trim()).map(r => `<li style="margin-bottom: 8px;">${esc(r)}</li>`).join('');
+                }
+
+                if (siteSettings.logoText) document.getElementById('logo-text').innerText = siteSettings.logoText;
+
+                renderCategories();
+                renderCommunityLinks();
+            } catch (e) {
+                console.error("Failed to load settings", e);
+                document.getElementById('loader-wrapper').classList.add('ready');
+                document.getElementById('loader-title-text').innerText = "LMOD-FREE";
+                document.getElementById('loader-subtitle-text').innerText = "Premium Game Mods";
+            }
+
+            let authResult;
+            try {
+                authResult = await autoLoginDevice();
+            } catch (e) {
+                console.error('Auth check crashed:', e);
+                showErrorPage("Unexpected error during verification.");
+                const ld = document.getElementById('loader');
+                if (ld) ld.style.display = 'none';
+                return;
+            }
+
+            if (!authResult || !authResult.ok) {
+                const ld = document.getElementById('loader');
+                if (ld) ld.style.display = 'none';
+                return;
+            }
+
+            const loader = document.getElementById('loader');
+            if (loader) {
+                loader.style.opacity = '0';
+                setTimeout(() => loader.style.display = 'none', 500);
+            }
+
+            let hasVisited = localStorage.getItem('gm_visited');
+            if (!hasVisited) {
+                localStorage.setItem('gm_visited', 'true');
+                pingServerAction('visit');
+            }
+
+            await loadModsFromServer();
+        });
+    </script>
+</body>
+</html>

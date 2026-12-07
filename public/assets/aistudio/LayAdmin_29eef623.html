@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Admin Access</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-color: #0d0f17; --nav-bg: #131722; --card-bg: #1a1f2b;
+            --text-main: #ffffff; --text-muted: #8b92a5;
+            --primary: #8b5cf6; --primary-hover: #7c3aed;
+            --green: #10b981; --border: #2a2f3d;
+            --danger: #ef4444; --warning: #f59e0b;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; transition: background-color 0.3s, color 0.3s; }
+        body { background-color: var(--bg-color); color: var(--text-main); min-height: 100vh; }
+
+        #login-view { display: none; justify-content: center; align-items: center; height: 100vh; padding: 20px; }
+        .login-box { background: var(--card-bg); padding: 30px; border-radius: 16px; border: 1px solid var(--border); width: 100%; max-width: 400px; text-align: center; }
+        .login-box h2 { margin-bottom: 8px; font-size: 24px; }
+        .login-box p { color: var(--text-muted); font-size: 14px; margin-bottom: 20px; }
+
+        .form-group { margin-bottom: 15px; text-align: left; }
+        .form-group label { display: block; font-size: 13px; margin-bottom: 6px; color: var(--text-muted); }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; padding: 12px; background: var(--bg-color); border: 1px solid var(--border);
+            border-radius: 8px; color: white; outline: none; font-family: inherit;
+        }
+        .form-group textarea { resize: vertical; height: 80px; }
+
+        .password-wrapper { position: relative; width: 100%; }
+        .password-wrapper input { padding-right: 45px !important; }
+        .toggle-password { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); color: var(--text-muted); cursor: pointer; font-size: 16px; z-index: 10; }
+        .toggle-password:hover { color: var(--text-main); }
+
+        .btn-primary { background: var(--primary); color: white; border: none; padding: 12px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 15px; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-danger { background: var(--danger); color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+        .btn-danger:hover { background: #dc2626; }
+
+        #dashboard-view { display: none; padding: 20px; max-width: 1000px; margin: 0 auto; }
+        nav { display: flex; justify-content: space-between; align-items: center; padding-bottom: 20px; border-bottom: 1px solid var(--border); margin-bottom: 20px; gap: 10px; flex-wrap: wrap; }
+        nav h1 { font-size: 22px; display: flex; align-items: center; gap: 8px; }
+
+        .dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        .dash-card { background: var(--card-bg); padding: 20px; border-radius: 12px; border: 1px solid var(--border); text-align: center; position: relative; }
+        .dash-card i { font-size: 24px; margin-bottom: 10px; }
+        .dash-card h3 { font-size: 28px; font-weight: 800; margin-bottom: 4px; }
+        .dash-card p { color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+
+        .section { background: var(--card-bg); padding: 20px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 20px; }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .section-header h2 { font-size: 18px; display: flex; align-items: center; gap: 8px; margin: 0; }
+
+        .user-card { background: #151a24; border: 1px solid var(--border); border-radius: 10px; padding: 15px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+        .user-details-table { display: flex; flex-direction: column; gap: 8px; flex-grow: 1; margin-right: 15px; }
+        .user-row { display: grid; grid-template-columns: 90px 15px 1fr; align-items: center; font-size: 14px; }
+        .user-label { color: var(--text-muted); text-align: left; }
+        .user-divider { color: var(--text-muted); text-align: center; }
+        .user-value { color: var(--text-main); font-weight: 600; text-align: left; word-break: break-all; display: flex; align-items: center; gap: 10px; }
+        .user-value.flag-row { font-size: 16px; }
+
+        .activity-log { max-height: 250px; overflow-y: auto; }
+        .log-item { font-size: 13px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; gap: 10px; align-items: center; }
+
+        .live-badge { font-size: 10px; background: rgba(16, 185, 129, 0.2); color: var(--green); padding: 3px 8px; border-radius: 10px; font-weight: bold; display: inline-flex; align-items: center; gap: 5px; width: fit-content; margin-bottom: 2px; }
+        .live-badge::before { content: ''; width: 6px; height: 6px; background: var(--green); border-radius: 50%; animation: blink 1s infinite; }
+        .live-badge.offline { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+        .live-badge.offline::before { background: var(--danger); animation: none; }
+        .live-badge.blocked { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+        .live-badge.blocked::before { background: var(--danger); animation: none; }
+        @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+
+        .img-preview-container { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+        .img-preview-item { position: relative; width: 60px; height: 60px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+        .img-preview-item img { width: 100%; height: 100%; object-fit: cover; }
+        .img-preview-item .remove-btn { position: absolute; top: 0; right: 0; background: rgba(239, 68, 68, 0.9); color: white; border: none; width: 20px; height: 20px; font-size: 10px; cursor: pointer; display: flex; justify-content: center; align-items: center; border-bottom-left-radius: 8px; }
+
+        .mod-list-item { display: flex; justify-content: space-between; align-items: center; padding: 14px 12px; border-bottom: 1px solid var(--border); }
+        .mod-list-item:last-child { border-bottom: none; }
+        .mod-info { flex: 1; min-width: 0; margin-right: 12px; }
+        .mod-title-text { font-weight: bold; font-size: 15px; color: #fff; display: block; margin-bottom: 3px; word-break: break-word; }
+        .mod-game-text { color: var(--text-muted); font-size: 12px; }
+        .mod-actions { display: flex; gap: 8px; flex-shrink: 0; }
+        .mod-btn { width: 42px; height: 42px; border-radius: 8px; border: none; cursor: pointer; display: flex; justify-content: center; align-items: center; font-size: 15px; transition: transform 0.15s, background 0.15s; }
+        .mod-btn:hover { transform: scale(1.05); }
+        .mod-btn-edit { background: var(--primary); color: white; }
+        .mod-btn-edit:hover { background: var(--primary-hover); }
+        .mod-btn-delete { background: var(--danger); color: white; }
+        .mod-btn-delete:hover { background: #dc2626; }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: none; justify-content: center; align-items: center; z-index: 10000; backdrop-filter: blur(5px); padding: 15px;}
+        .modal-content { background: var(--card-bg); width: 100%; max-width: 340px; border-radius: 16px; border: 1px solid var(--primary); text-align: center; padding: 30px 20px; position: relative; }
+        .scan-animation { width: 70px; height: 70px; margin: 0 auto 15px auto; position: relative; }
+        .scan-circle { width: 100%; height: 100%; border: 3px solid rgba(139, 92, 246, 0.2); border-top: 3px solid var(--primary); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .verify-grid { display: flex; flex-direction: column; gap: 8px; background: rgba(0,0,0,0.2); padding: 15px; border-radius: 10px; border: 1px solid var(--border); margin-top: 15px; }
+        .verify-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; border-bottom: 1px dashed rgba(255,255,255,0.1); padding-bottom: 6px; }
+        .verify-row:last-child { border-bottom: none; padding-bottom: 0; }
+        .verify-row span { color: var(--text-muted); }
+        .verify-row strong { color: var(--text-main); text-align: right; max-width: 65%; word-break: break-all; }
+
+        .fullscreen-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-color); z-index: 20000;
+            display: none; flex-direction: column;
+        }
+        .fullscreen-overlay.active { display: flex; }
+        .overlay-header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 15px 20px; border-bottom: 1px solid var(--border);
+            background: var(--nav-bg);
+        }
+        .overlay-header h2 { font-size: 18px; margin: 0; display: flex; align-items: center; gap: 8px; }
+        .close-overlay-btn {
+            background: var(--card-bg); border: 1px solid var(--border);
+            color: var(--text-main); width: 40px; height: 40px;
+            border-radius: 50%; cursor: pointer; font-size: 18px;
+            display: flex; justify-content: center; align-items: center;
+        }
+        .close-overlay-btn:hover { background: var(--danger); color: white; border-color: var(--danger); }
+
+        .search-bar-container {
+            padding: 15px 20px; display: flex; justify-content: center;
+            background: var(--card-bg); border-bottom: 1px solid var(--border);
+        }
+        .search-bar {
+            display: flex; align-items: center;
+            background: var(--bg-color); border: 2px solid var(--primary);
+            border-radius: 12px; overflow: hidden; width: 100%; max-width: 600px;
+        }
+        .search-bar i.search-left-icon {
+            padding: 0 15px; color: var(--text-muted); font-size: 18px;
+        }
+        .search-bar input {
+            flex: 1; background: transparent; border: none;
+            color: white; padding: 15px 0; outline: none; font-size: 15px;
+        }
+        .search-bar button {
+            background: var(--primary); border: none;
+            width: 60px; align-self: stretch;
+            color: white; cursor: pointer; font-size: 20px;
+            display: flex; justify-content: center; align-items: center;
+        }
+        .search-bar button:hover { background: var(--primary-hover); }
+
+        .overlay-content {
+            flex: 1; overflow-y: auto; padding: 20px;
+            max-width: 800px; margin: 0 auto; width: 100%;
+        }
+
+        .category-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; }
+        .cat-item { display: flex; justify-content: space-between; align-items: center; background: #151a24; padding: 12px 15px; border-radius: 8px; border: 1px solid var(--border); }
+        .cat-item-edit { display: flex; flex-direction: column; gap: 10px; background: #151a24; padding: 12px 15px; border-radius: 8px; border: 1px solid var(--primary); }
+        .cat-info { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: bold; }
+        .cat-info i { color: var(--primary); width: 20px; text-align: center; }
+        .cat-input-group { display: flex; gap: 10px; margin-top: 10px; }
+        .cat-input-group input, .cat-input-group select { flex: 1; padding: 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-color); color: white; }
+
+        .text-input-group { display: flex; gap: 10px; align-items: center; }
+        .text-input-group input, .text-input-group textarea { flex: 1; }
+        .reset-btn { background: var(--warning); color: #000; border: none; border-radius: 6px; padding: 0 15px; cursor: pointer; font-weight: bold; height: 42px; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+        .reset-btn:hover { background: #d97706; }
+        .reset-btn.icon-only { width: 42px; padding: 0; }
+
+        .nav-btn-link {
+            text-decoration: none; display: flex; align-items: center; gap: 6px;
+            padding: 8px 14px; border-radius: 6px; font-weight: bold; font-size: 13px;
+            color: white; background: var(--warning); border: none; cursor: pointer;
+        }
+        .nav-btn-link:hover { background: #d97706; }
+
+        #access-guard-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: #0d0f17; z-index: 2147483647;
+            display: none; flex-direction: column;
+            justify-content: center; align-items: center;
+            text-align: center; padding: 20px;
+        }
+        #access-guard-overlay i { font-size: 60px; color: var(--danger); margin-bottom: 20px; }
+        #access-guard-overlay h1 { font-size: 24px; color: #fff; margin-bottom: 10px; }
+        #access-guard-overlay p { color: #8b92a5; font-size: 14px; line-height: 1.5; max-width: 400px; }
+    </style>
+</head>
+<body>
+
+    <div id="access-guard-overlay">
+        <i class="fas fa-shield-alt"></i>
+        <h1>Admin Panel Disabled</h1>
+        <p>The admin panel has been temporarily disabled by the Owner. Please try again later.</p>
+    </div>
+
+    <!-- CUSTOM ALERT MODAL -->
+    <div class="modal-overlay" id="customAlertModal" style="z-index: 999999;">
+        <div class="modal-content" style="border-color: var(--border); padding: 25px 20px;">
+            <i class="fas fa-info-circle" id="ca-icon" style="font-size: 40px; color: var(--primary); margin-bottom: 15px;"></i>
+            <h2 style="font-size: 18px; margin-bottom: 10px;" id="ca-title">Notice</h2>
+            <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 20px;" id="ca-message">Message</p>
+            <button type="button" class="btn-primary" style="width: 100%;" onclick="closeCustomAlert()">OK</button>
+        </div>
+    </div>
+
+    <!-- CUSTOM CONFIRM MODAL -->
+    <div class="modal-overlay" id="customConfirmModal" style="z-index: 999999;">
+        <div class="modal-content" style="border-color: var(--danger); padding: 25px 20px;">
+            <i class="fas fa-exclamation-triangle" style="font-size: 40px; color: var(--danger); margin-bottom: 15px;"></i>
+            <h2 style="font-size: 18px; margin-bottom: 10px;" id="cc-title">Confirm</h2>
+            <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 20px;" id="cc-message">Are you sure?</p>
+            <div style="display: flex; gap: 10px;">
+                <button type="button" class="btn-danger" style="flex: 1; padding: 12px;" onclick="closeCustomConfirm(false)">Cancel</button>
+                <button type="button" class="btn-primary" style="flex: 1; padding: 12px; background: var(--danger);" onclick="closeCustomConfirm(true)">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- VERIFY MODAL FOR ACTIONS -->
+    <div class="modal-overlay" id="actionVerifyModal" style="z-index: 99999;">
+        <div class="modal-content" style="border-color: var(--primary);">
+            <div class="scan-animation" id="av-spinner">
+                <div class="scan-circle"></div>
+                <i class="fas fa-shield-alt" style="font-size: 24px; color: var(--primary); position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);"></i>
+            </div>
+            <i class="fas fa-check-circle" id="av-check" style="font-size: 50px; color: var(--green); margin-bottom: 15px; display: none;"></i>
+            <h2 style="font-size: 18px; margin-bottom: 8px;" id="av-title">Verifying...</h2>
+            <p style="color: var(--text-muted); font-size: 12px; margin-bottom: 15px;" id="av-sub">Please wait...</p>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="adminScanModal" style="display: none;">
+        <div class="modal-content">
+            <div class="scan-animation" id="adm-scan-spinner">
+                <div class="scan-circle"></div>
+                <i class="fas fa-shield-alt" style="font-size: 24px; color: var(--primary); position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);"></i>
+            </div>
+            <i class="fas fa-check-circle" id="adm-scan-check" style="font-size: 50px; color: var(--green); margin-bottom: 15px; display: none;"></i>
+
+            <h2 style="font-size: 18px; margin-bottom: 8px;" id="adm-scan-title">Verifying Access...</h2>
+            <p style="color: var(--text-muted); font-size: 12px; margin-bottom: 15px;" id="adm-scan-sub">Checking Admin Credentials</p>
+
+            <div id="adm-scan-details" style="display: none;">
+                <div class="verify-grid">
+                    <div class="verify-row"><span>Role:</span><strong style="color: var(--primary);">ADMIN</strong></div>
+                    <div class="verify-row"><span>Status:</span><strong style="color: var(--green);">Authorized</strong></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="fullscreen-overlay" id="usersOverlay">
+        <div class="overlay-header">
+            <h2><i class="fas fa-users"></i> Registered Users</h2>
+            <button type="button" class="close-overlay-btn" onclick="closeUsersOverlay()"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="search-bar-container">
+            <div class="search-bar">
+                <i class="fas fa-search search-left-icon"></i>
+                <input type="text" id="userSearchInput" placeholder="Search users by name, device, country..." oninput="filterUsers()">
+                <button type="button" onclick="filterUsers()"><i class="fas fa-search"></i></button>
+            </div>
+        </div>
+        <div class="overlay-content" id="user-list">
+            <div style="color: var(--text-muted); text-align: center; margin-top: 20px;">Loading...</div>
+        </div>
+    </div>
+
+    <div id="login-view" style="display: flex;">
+        <div class="login-box">
+            <i class="fas fa-shield-alt" style="font-size: 50px; color: var(--primary); margin-bottom: 15px;"></i>
+            <h2>Admin Access</h2>
+            <p>High-level user only</p>
+
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="adminEmail" placeholder="Enter email">
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <div class="password-wrapper">
+                    <input type="password" id="adminPass" placeholder="Enter password">
+                    <i class="fas fa-eye-slash toggle-password" onclick="togglePassword('adminPass', this)"></i>
+                </div>
+            </div>
+            <div id="loginError" style="color: var(--danger); font-size: 13px; margin-bottom: 15px; display: none;">Invalid Email or Password!</div>
+            <button type="button" class="btn-primary" style="width: 100%;" onclick="checkLogin()">Sign In</button>
+        </div>
+    </div>
+
+    <div id="dashboard-view">
+        <nav>
+            <h1><i class="fas fa-crown" style="color: var(--warning);"></i> Admin Control</h1>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <button type="button" class="btn-primary" onclick="openUsersOverlay()" style="padding: 8px 14px; font-size: 13px; display: flex; gap: 6px; align-items: center;"><i class="fas fa-users"></i> Users</button>
+                <a href="/ownerlayloch.html" class="nav-btn-link"><i class="fas fa-crown"></i> Owner Panel</a>
+                <button type="button" class="btn-danger" onclick="logoutAdmin()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+            </div>
+        </nav>
+
+        <div class="dashboard-grid">
+            <div class="dash-card">
+                <span class="live-badge" style="position: absolute; top: 10px; right: 10px;">LIVE</span>
+                <i class="fas fa-eye" style="color: #3b82f6;"></i>
+                <h3 id="stat-visits">0</h3>
+                <p>Total Visits</p>
+            </div>
+            <div class="dash-card">
+                <span class="live-badge" style="position: absolute; top: 10px; right: 10px;">LIVE</span>
+                <i class="fas fa-download" style="color: var(--green);"></i>
+                <h3 id="stat-downloads">0</h3>
+                <p>Total Downloads</p>
+            </div>
+            <div class="dash-card">
+                <span class="live-badge" style="position: absolute; top: 10px; right: 10px;">LIVE</span>
+                <i class="fas fa-heart" style="color: var(--danger);"></i>
+                <h3 id="stat-loves">0</h3>
+                <p>Total Loves</p>
+            </div>
+            <div class="dash-card">
+                <span class="live-badge" style="position: absolute; top: 10px; right: 10px;">LIVE</span>
+                <i class="fas fa-star" style="color: var(--warning);"></i>
+                <h3 id="stat-ratings">0</h3>
+                <p>Total Ratings</p>
+            </div>
+            <div class="dash-card" style="grid-column: span 1;">
+                <span class="live-badge" style="position: absolute; top: 10px; right: 10px;">LIVE</span>
+                <i class="fas fa-cube" style="color: var(--primary);"></i>
+                <h3 id="stat-mods">0</h3>
+                <p>Total Mods</p>
+            </div>
+            <div class="dash-card" style="grid-column: span 1;">
+                <span class="live-badge" style="position: absolute; top: 10px; right: 10px;">LIVE</span>
+                <i class="fas fa-users" style="color: #ec4899;"></i>
+                <h3 id="stat-users">0</h3>
+                <p>Total Users</p>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-header">
+                <h2><i class="fas fa-bell"></i> Live Activity</h2>
+                <button type="button" onclick="clearLogs()" class="btn-danger" style="padding: 6px 12px; font-size: 12px; border-radius: 20px;"><i class="fas fa-trash-alt"></i> Clear</button>
+            </div>
+            <div id="activity-log" class="activity-log">
+                <div style="color: var(--text-muted);">Loading...</div>
+            </div>
+        </div>
+
+        <div class="section" style="border-color: var(--green);">
+            <div class="section-header">
+                <h2><i class="fas fa-tags" style="color: var(--green);"></i> Manage Categories</h2>
+            </div>
+            <div class="category-list" id="categoryList"></div>
+            <div class="cat-input-group" id="addCategoryForm">
+                <input type="text" id="newCatName" placeholder="Category Name (e.g. Racing)">
+                <select id="newCatIcon">
+                    <option value="fa-car">Car (Racing)</option>
+                    <option value="fa-gun">Gun (Shooter)</option>
+                    <option value="fa-puzzle-piece">Puzzle</option>
+                    <option value="fa-futbol">Sports</option>
+                    <option value="fa-dragon">RPG/Fantasy</option>
+                    <option value="fa-ghost">Horror</option>
+                    <option value="fa-bolt">Action</option>
+                </select>
+                <button type="button" class="btn-primary" onclick="addCategory()"><i class="fas fa-plus"></i> Add</button>
+            </div>
+        </div>
+
+        <div class="section" id="add-mod-section">
+            <h2><i class="fas fa-plus-circle"></i> Add / Edit Mod</h2>
+            <form id="addModForm" onsubmit="saveMod(event)" style="margin-bottom: 20px; background: rgba(0,0,0,0.2); padding: 20px; border-radius: 10px; border: 1px solid var(--border);">
+                <input type="hidden" id="editModId" value="">
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div class="form-group">
+                        <label>Mod Title</label>
+                        <input type="text" id="modTitle" required placeholder="e.g. New Mod By Loch">
+                    </div>
+                    <div class="form-group">
+                        <label>Game Name</label>
+                        <input type="text" id="modGame" required placeholder="e.g. Dude Theft Wars">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Category</label>
+                    <select id="modCategory" required>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="modDesc" required placeholder="Short description..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Images (Upload from Gallery)</label>
+                    <div id="adminImgPreviewContainer" class="img-preview-container"></div>
+                    <input type="file" id="modImgFile" accept="image/*" multiple style="background: transparent; border: 1px dashed var(--border); padding: 15px; width: 100%; margin-top: 10px;">
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <div class="form-group">
+                        <label>Author</label>
+                        <input type="text" id="modAuthor" value="Loch">
+                    </div>
+                    <div class="form-group">
+                        <label>Version</label>
+                        <input type="text" id="modVersion" value="1.0">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Size (e.g. 15MB)</label>
+                    <input type="text" id="modSize" value="15MB">
+                </div>
+
+                <div class="form-group">
+                    <label>Features (One per line)</label>
+                    <textarea id="modFeatures" placeholder="Feature 1&#10;Feature 2"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>YouTube Video Link (Optional)</label>
+                    <input type="url" id="modYoutube" placeholder="https://youtube.com/...">
+                </div>
+
+                <div class="form-group">
+                    <label>Download Link</label>
+                    <input type="url" id="modUrl" required placeholder="https://mediafire.com/...">
+                </div>
+
+                <button type="submit" class="btn-primary" style="width: 100%;" id="adminSubmitBtn"><i class="fas fa-plus"></i> Add Mod</button>
+                <button type="button" onclick="resetForm()" class="btn-danger" style="width: 100%; margin-top: 10px; display: none;" id="cancelEditBtn">Cancel Edit</button>
+            </form>
+
+            <div style="margin-top: 30px; border-top: 1px solid var(--border); padding-top: 20px;">
+                <h3 style="font-size: 16px; margin-bottom: 15px; color: var(--primary);"><i class="fas fa-edit"></i> Edit / Delete Existing Mods</h3>
+                <div id="adminList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function esc(s) {
+            if (s == null) return '';
+            return String(s).replace(/[&<>"']/g, c => ({
+                '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+            }[c]));
+        }
+
+        let adminDashInterval = null;
+        let userListPollTimer = null;
+        let guardPollTimer = null;
+        let mods = [];
+        let adminStagedImages = [];
+        let isUpdating = false;
+        let currentUsers = [];
+        let currentSettings = {};
+        let confirmResolve = null;
+        let editingCatIndex = null;
+        let isBlockedByGuard = false;
+
+        // ============================================================
+        // 🔒 ACCESS GUARD
+        // ============================================================
+        function renderDisabledPage() {
+            isBlockedByGuard = true;
+            if (adminDashInterval) { clearInterval(adminDashInterval); adminDashInterval = null; }
+            if (userListPollTimer) { clearInterval(userListPollTimer); userListPollTimer = null; }
+            if (guardPollTimer) { clearInterval(guardPollTimer); guardPollTimer = null; }
+            const ov = document.getElementById('access-guard-overlay');
+            if (ov) ov.style.display = 'flex';
+            document.getElementById('login-view').style.display = 'none';
+            document.getElementById('dashboard-view').style.display = 'none';
+        }
+
+        async function isOwnerSession() {
+            try {
+                const v = await fetch('/api/verify?role=owner', { credentials: 'include', cache: 'no-store' });
+                if (!v.ok) return false;
+                const vd = await v.json();
+                return vd && vd.role === 'owner';
+            } catch (e) { return false; }
+        }
+
+        async function checkAccessGuard() {
+            try {
+                const s = await fetch('/api/settings', { cache: 'no-store' });
+                if (!s.ok) return true;
+                const settings = await s.json();
+                if (settings.adminPanelEnabled !== false) return true;
+
+                const owner = await isOwnerSession();
+                if (!owner) {
+                    renderDisabledPage();
+                    return false;
+                }
+                return true;
+            } catch (e) { return true; }
+        }
+
+        function startGuardPolling() {
+            if (guardPollTimer) clearInterval(guardPollTimer);
+            guardPollTimer = setInterval(async () => {
+                if (isBlockedByGuard) {
+                    clearInterval(guardPollTimer);
+                    guardPollTimer = null;
+                    return;
+                }
+                const ok = await checkAccessGuard();
+            }, 10000);
+        }
+        // === END ACCESS GUARD ======================================
+
+        // --- CUSTOM UI FUNCTIONS ---
+        function showAlert(message, title = "Notice", type = "info") {
+            document.getElementById('ca-title').innerText = title;
+            document.getElementById('ca-message').innerText = message;
+            const icon = document.getElementById('ca-icon');
+            if (type === 'success') { icon.className = 'fas fa-check-circle'; icon.style.color = 'var(--green)'; }
+            else if (type === 'error') { icon.className = 'fas fa-times-circle'; icon.style.color = 'var(--danger)'; }
+            else { icon.className = 'fas fa-info-circle'; icon.style.color = 'var(--primary)'; }
+            document.getElementById('customAlertModal').style.display = 'flex';
+        }
+        function closeCustomAlert() { document.getElementById('customAlertModal').style.display = 'none'; }
+
+        function showConfirm(message, title = "Are you sure?") {
+            document.getElementById('cc-title').innerText = title;
+            document.getElementById('cc-message').innerText = message;
+            document.getElementById('customConfirmModal').style.display = 'flex';
+            return new Promise((resolve) => { confirmResolve = resolve; });
+        }
+        function closeCustomConfirm(val) {
+            document.getElementById('customConfirmModal').style.display = 'none';
+            if (confirmResolve) confirmResolve(val);
+        }
+
+        function showVerifyPopup(actionText) {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('actionVerifyModal');
+                const title = document.getElementById('av-title');
+                const sub = document.getElementById('av-sub');
+                const spinner = document.getElementById('av-spinner');
+                const check = document.getElementById('av-check');
+
+                title.innerText = actionText || "Verifying Action...";
+                sub.innerText = "Scanning Security Protocols...";
+                spinner.style.display = 'block';
+                check.style.display = 'none';
+                modal.style.display = 'flex';
+
+                setTimeout(() => {
+                    spinner.style.display = 'none';
+                    check.style.display = 'block';
+                    title.innerText = "Access Granted";
+                    sub.innerText = "Authorized successfully.";
+                    
+                    setTimeout(() => {
+                        modal.style.display = 'none';
+                        resolve(true);
+                    }, 800);
+                }, 1500);
+            });
+        }
+        // --- END CUSTOM UI ---
+
+        // --- SMOOTH NUMBER ANIMATION FUNCTION ---
+        function animateValue(obj, start, end, duration) {
+            if (!obj) return;
+            if (obj.animationFrameId) {
+                cancelAnimationFrame(obj.animationFrameId);
+            }
+            
+            // Use current animated value if available to prevent jumping
+            let actualStart = (obj.currentAnimatedValue !== undefined) ? obj.currentAnimatedValue : start;
+            if (actualStart === end) {
+                obj.textContent = end.toLocaleString();
+                obj.currentAnimatedValue = end;
+                return;
+            }
+
+            let startTimestamp = null;
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const elapsed = timestamp - startTimestamp;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                // Easing function: easeOutCubic (Smooth glide to a stop)
+                const easeProgress = 1 - Math.pow(1 - progress, 3);
+                
+                const currentVal = Math.round(actualStart + (end - actualStart) * easeProgress);
+                
+                obj.textContent = currentVal.toLocaleString();
+                obj.currentAnimatedValue = currentVal; // Save state for interruptions
+
+                if (progress < 1) {
+                    obj.animationFrameId = window.requestAnimationFrame(step);
+                } else {
+                    obj.textContent = end.toLocaleString();
+                    obj.currentAnimatedValue = end;
+                    obj.animationFrameId = null;
+                }
+            };
+            obj.animationFrameId = window.requestAnimationFrame(step);
+        }
+
+        function updateStatWithAnimation(id, newValue) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            
+            const currentValue = el.currentAnimatedValue !== undefined 
+                ? el.currentAnimatedValue 
+                : (parseInt(el.innerText.replace(/,/g, '')) || 0);
+
+            if (currentValue !== newValue) {
+                animateValue(el, currentValue, newValue, 1200); // 1.2s duration for smoothness
+            }
+        }
+        // --- END SMOOTH NUMBER ANIMATION ---
+
+        function togglePassword(inputId, icon) {
+            const input = document.getElementById(inputId);
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            }
+        }
+
+        function openUsersOverlay() {
+            document.getElementById('usersOverlay').classList.add('active');
+            document.getElementById('userSearchInput').value = '';
+            loadUsers();
+        }
+
+        function closeUsersOverlay() {
+            document.getElementById('usersOverlay').classList.remove('active');
+        }
+
+        function filterUsers() {
+            const query = document.getElementById('userSearchInput').value.toLowerCase();
+            const filtered = currentUsers.filter(u =>
+                (u.name && u.name.toLowerCase().includes(query)) ||
+                (u.device && u.device.toLowerCase().includes(query)) ||
+                (u.country && u.country.toLowerCase().includes(query)) ||
+                (u.deviceId && u.deviceId.toLowerCase().includes(query))
+            );
+            renderUserList(filtered);
+        }
+
+        function getFlagEmoji(countryCode) {
+            if (!countryCode || countryCode.length !== 2 || countryCode === 'UN') return '🏴‍☠️';
+            const codePoints = countryCode.toUpperCase().split('').map(char => 127397 + char.charCodeAt());
+            return String.fromCodePoint(...codePoints);
+        }
+
+        function renderUserList(usersToRender) {
+            const uList = document.getElementById('user-list');
+            if (usersToRender.length === 0) {
+                uList.innerHTML = '<div style="color: var(--text-muted); text-align: center; margin-top: 20px;">No users found matching your search.</div>';
+                return;
+            }
+
+            uList.innerHTML = usersToRender.map(u => {
+                const flag = getFlagEmoji(u.country);
+                const countryText = u.country ? `(${u.country})` : '(UN)';
+                const isOnline = u.online && !u.isBlocked;
+                const isBlocked = u.isBlocked;
+
+                return `
+                <div class="user-card">
+                    <div class="user-details-table">
+                        <div>
+                            <span class="live-badge ${isBlocked ? 'blocked' : (isOnline ? '' : 'offline')}">${isBlocked ? 'Blocked' : (isOnline ? 'Live' : 'Offline')}</span>
+                        </div>
+                        <div class="user-row"><span class="user-label">Name:</span><span class="user-divider">|</span><span class="user-value">${esc(u.name || 'Guest')}</span></div>
+                        <div class="user-row"><span class="user-label">Country:</span><span class="user-divider">|</span><span class="user-value flag-row">${flag} ${esc(countryText)}</span></div>
+                        <div class="user-row"><span class="user-label">Device:</span><span class="user-divider">|</span><span class="user-value">${esc(u.device || 'Unknown')}</span></div>
+                        <div class="user-row"><span class="user-label">Version:</span><span class="user-divider">|</span><span class="user-value">${esc(u.version || 'Unknown')}</span></div>
+                    </div>
+                </div>
+            `}).join('');
+        }
+
+        async function loadUsers() {
+            try {
+                const res = await fetch('/api/users', { credentials: 'include', cache: 'no-store' });
+                if (res.status === 403) {
+                    try {
+                        const d = await res.json();
+                        if (d.error && d.error.includes('disabled')) {
+                            const ok = await checkAccessGuard();
+                            if (!ok) return;
+                        }
+                    } catch (_) {}
+                    throw new Error("Forbidden");
+                }
+                if (!res.ok) throw new Error("Failed");
+                currentUsers = await res.json();
+                filterUsers();
+            } catch (e) {
+                document.getElementById('user-list').innerHTML = '<div style="color: var(--danger); text-align: center; margin-top: 20px;">Failed to load users.</div>';
+            }
+        }
+
+        function startUserListPolling() {
+            if (userListPollTimer) clearInterval(userListPollTimer);
+            userListPollTimer = setInterval(() => {
+                if (isBlockedByGuard) return;
+                if (document.getElementById('usersOverlay').classList.contains('active')) {
+                    loadUsers();
+                }
+            }, 5000);
+        }
+
+        function renderCategories() {
+            const list = document.getElementById('categoryList');
+            list.innerHTML = '';
+            if (!currentSettings.categories) currentSettings.categories = [];
+
+            currentSettings.categories.forEach((cat, index) => {
+                if (editingCatIndex === index) {
+                    list.innerHTML += `
+                    <div class="cat-item-edit">
+                        <div style="display: flex; gap: 10px;">
+                            <input type="text" id="editCatName-${index}" value="${esc(cat.name)}" style="flex: 2; padding: 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-color); color: white; outline: none;">
+                            <select id="editCatIcon-${index}" style="flex: 1; padding: 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-color); color: white; outline: none;">
+                                <option value="fa-car" ${cat.icon === 'fa-car' ? 'selected' : ''}>Car</option>
+                                <option value="fa-gun" ${cat.icon === 'fa-gun' ? 'selected' : ''}>Gun</option>
+                                <option value="fa-puzzle-piece" ${cat.icon === 'fa-puzzle-piece' ? 'selected' : ''}>Puzzle</option>
+                                <option value="fa-futbol" ${cat.icon === 'fa-futbol' ? 'selected' : ''}>Sports</option>
+                                <option value="fa-dragon" ${cat.icon === 'fa-dragon' ? 'selected' : ''}>RPG</option>
+                                <option value="fa-ghost" ${cat.icon === 'fa-ghost' ? 'selected' : ''}>Horror</option>
+                                <option value="fa-bolt" ${cat.icon === 'fa-bolt' ? 'selected' : ''}>Action</option>
+                            </select>
+                        </div>
+                        <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                            <button type="button" class="btn-primary" onclick="saveCategoryInline(${index})" style="background: var(--green); padding: 8px 14px; font-size: 13px;"><i class="fas fa-save"></i> Save</button>
+                            <button type="button" class="btn-danger" onclick="cancelCategoryEdit()" style="padding: 8px 14px; font-size: 13px;"><i class="fas fa-times"></i> Cancel</button>
+                        </div>
+                    </div>`;
+                } else {
+                    list.innerHTML += `
+                    <div class="cat-item">
+                        <div class="cat-info">
+                            <i class="fas ${esc(cat.icon || 'fa-tag')}"></i> ${esc(cat.name)}
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <button type="button" class="btn-primary" style="background: var(--warning); color: #000; padding: 6px 10px;" onclick="editCategory(${index})" title="Edit"><i class="fas fa-pen"></i></button>
+                            <button type="button" class="btn-danger" onclick="deleteCategory(${index})" style="padding: 6px 10px;" title="Delete"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>`;
+                }
+            });
+
+            const select = document.getElementById('modCategory');
+            select.innerHTML = '';
+            if (currentSettings.categories.length === 0) {
+                select.innerHTML = '<option value="">No categories available</option>';
+            } else {
+                currentSettings.categories.forEach(cat => {
+                    select.innerHTML += `<option value="${esc(cat.id)}">${esc(cat.name)}</option>`;
+                });
+            }
+        }
+
+        function editCategory(index) {
+            editingCatIndex = index;
+            renderCategories();
+        }
+
+        function cancelCategoryEdit() {
+            editingCatIndex = null;
+            renderCategories();
+        }
+
+        async function saveCategoryInline(index) {
+            const name = document.getElementById(`editCatName-${index}`).value.trim();
+            const icon = document.getElementById(`editCatIcon-${index}`).value;
+            if (!name) return showAlert('Category name required', 'Error', 'error');
+
+            currentSettings.categories[index].name = name;
+            currentSettings.categories[index].icon = icon;
+            editingCatIndex = null;
+            await saveCategorySettings();
+        }
+
+        async function addCategory() {
+            const name = document.getElementById('newCatName').value.trim();
+            const icon = document.getElementById('newCatIcon').value;
+            if (!name) return showAlert('Category name required', 'Error', 'error');
+
+            const newCat = {
+                id: name.toLowerCase().replace(/\s+/g, '-') + '-' + Date.now(),
+                name: name,
+                icon: icon
+            };
+            if (!currentSettings.categories) currentSettings.categories = [];
+            currentSettings.categories.push(newCat);
+
+            document.getElementById('newCatName').value = '';
+            await saveCategorySettings();
+        }
+
+        async function deleteCategory(index) {
+            if (!(await showConfirm('Delete this category? Mods using this category will be hidden from filters.', 'Delete Category'))) return;
+            currentSettings.categories.splice(index, 1);
+            await saveCategorySettings();
+        }
+
+        async function saveCategorySettings() {
+            try {
+                const r = await fetch('/api/settings', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ categories: currentSettings.categories })
+                });
+                if (r.ok) renderCategories();
+                else if (r.status === 403) {
+                    const ok = await checkAccessGuard();
+                    if (ok) showAlert('Admin panel is disabled.', 'Error', 'error');
+                }
+            } catch (e) { showAlert('Failed to update categories.', 'Error', 'error'); }
+        }
+
+        async function verifyAdminSession() {
+            for (let attempt = 0; attempt < 2; attempt++) {
+                try {
+                    const r = await fetch('/api/verify?role=admin', { credentials: 'include', cache: 'no-store' });
+                    if (r.ok) {
+                        try {
+                            const data = await r.json();
+                            if (data.role === 'owner') {
+                                console.log('Logged in as OWNER (elevated access)');
+                            }
+                        } catch (_) {}
+                        return true;
+                    }
+                    if (r.status === 401) return false;
+                    if (r.status === 403) return false;
+                } catch (e) {}
+                if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 600));
+            }
+            return false;
+        }
+
+        window.addEventListener('load', async () => {
+            const allowed = await checkAccessGuard();
+            if (!allowed) return;
+
+            startGuardPolling();
+
+            const verified = await verifyAdminSession();
+            if (verified) {
+                showDashboard();
+            } else {
+                document.getElementById('login-view').style.display = 'flex';
+                document.getElementById('dashboard-view').style.display = 'none';
+            }
+        });
+
+        async function showDashboard() {
+            document.getElementById('login-view').style.display = 'none';
+            document.getElementById('dashboard-view').style.display = 'block';
+            await loadSettings();
+            startDashboard();
+            startUserListPolling();
+            loadMods();
+        }
+
+        async function loadSettings() {
+            try {
+                const r = await fetch('/api/settings', { cache: 'no-store' });
+                currentSettings = await r.json();
+                renderCategories();
+            } catch (e) {}
+        }
+
+        async function checkLogin() {
+            const email = document.getElementById('adminEmail').value;
+            const password = document.getElementById('adminPass').value;
+            const errEl = document.getElementById('loginError');
+            errEl.style.display = 'none';
+
+            const scanModal = document.getElementById('adminScanModal');
+            const scanTitle = document.getElementById('adm-scan-title');
+            const scanSub = document.getElementById('adm-scan-sub');
+            const scanSpinner = document.getElementById('adm-scan-spinner');
+            const scanCheck = document.getElementById('adm-scan-check');
+            const scanDetails = document.getElementById('adm-scan-details');
+
+            scanModal.style.display = 'flex';
+            scanTitle.innerText = "Verifying Admin Access...";
+            scanSub.innerText = "Scanning Device & Location";
+            scanSpinner.style.display = "block";
+            scanCheck.style.display = "none";
+            scanDetails.style.display = "none";
+
+            await new Promise(r => setTimeout(r, 1500));
+
+            try {
+                const r = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ email, password, type: 'admin' })
+                });
+
+                if (r.ok) {
+                    const verify = await fetch('/api/verify?role=admin', { credentials: 'include', cache: 'no-store' });
+                    if (!verify.ok) {
+                        scanModal.style.display = 'none';
+                        showAlert('Session not saved. Check HTTPS/proxy config.', 'Error', 'error');
+                        return;
+                    }
+
+                    scanTitle.innerText = "Access Granted";
+                    scanSub.innerText = "Welcome back";
+                    scanSpinner.style.display = "none";
+                    scanCheck.style.display = "block";
+                    scanDetails.style.display = "block";
+
+                    await new Promise(r => setTimeout(r, 1200));
+                    scanModal.style.display = 'none';
+                    showDashboard();
+                } else if (r.status === 403) {
+                    scanModal.style.display = 'none';
+                    let msg = 'Admin panel is disabled by Owner.';
+                    try { const d = await r.json(); if (d.error) msg = d.error; } catch(_) {}
+                    showAlert(msg, 'Access Denied', 'error');
+                } else {
+                    scanModal.style.display = 'none';
+                    errEl.style.display = 'block';
+                }
+            } catch (e) {
+                scanModal.style.display = 'none';
+                errEl.style.display = 'block';
+            }
+        }
+
+        async function logoutAdmin() {
+            await fetch('/api/logout', { method: 'POST', credentials: 'include' });
+            location.reload();
+        }
+
+        function startDashboard() {
+            updateDashboard();
+            if (adminDashInterval) clearInterval(adminDashInterval);
+            adminDashInterval = setInterval(updateDashboard, 5000);
+        }
+
+        async function updateDashboard() {
+            if (isUpdating || isBlockedByGuard) return;
+            isUpdating = true;
+
+            try {
+                const res = await fetch('/api/stats', { cache: 'no-store' });
+                if (res.status === 403) {
+                    const ok = await checkAccessGuard();
+                    isUpdating = false;
+                    return;
+                }
+                const stats = await res.json();
+
+                // Use animation for stats
+                updateStatWithAnimation('stat-visits', stats.visits || 0);
+                updateStatWithAnimation('stat-downloads', stats.global_downloads || 0);
+                updateStatWithAnimation('stat-loves', stats.global_loves || 0);
+                updateStatWithAnimation('stat-ratings', stats.global_ratings || 0);
+                updateStatWithAnimation('stat-users', stats.total_users || 0);
+
+                const logEl = document.getElementById('activity-log');
+                if (stats.logs && stats.logs.length > 0) {
+                    logEl.innerHTML = stats.logs.map(log => {
+                        let color = 'var(--text-muted)';
+                        let icon = 'fa-info-circle';
+                        if (log.type === 'download') { color = 'var(--green)'; icon = 'fa-download'; }
+                        else if (log.type === 'love') { color = 'var(--danger)'; icon = 'fa-heart'; }
+                        else if (log.type === 'rating') { color = 'var(--warning)'; icon = 'fa-star'; }
+                        else if (log.type === 'visit') { color = '#3b82f6'; icon = 'fa-eye'; }
+                        else if (log.type === 'login') { color = '#8b5cf6'; icon = 'fa-sign-in-alt'; }
+                        else if (log.type === 'register') { color = '#10b981'; icon = 'fa-user-plus'; }
+
+                        return `<div class="log-item"><i class="fas ${icon}" style="color: ${color}; width: 15px; text-align: center;"></i> <span style="color: var(--text-muted); min-width: 60px;">${esc(log.time)}</span> <span>${esc(log.msg)}</span></div>`;
+                    }).join('');
+                } else {
+                    logEl.innerHTML = '<div style="color: var(--text-muted);">No activity yet.</div>';
+                }
+            } catch (e) {} finally {
+                isUpdating = false;
+            }
+        }
+
+        async function clearLogs() {
+            if (!(await showConfirm('Are you sure you want to clear all activity logs?', 'Clear Logs'))) return;
+            try {
+                const r = await fetch('/api/stats/logs/clear', { method: 'POST', credentials: 'include' });
+                if (r.ok) {
+                    document.getElementById('activity-log').innerHTML = '<div style="color: var(--text-muted);">No activity yet.</div>';
+                }
+            } catch (e) {}
+        }
+
+        async function loadMods() {
+            try {
+                const res = await fetch('/api/mods', { cache: 'no-store' });
+                if (res.status === 403) {
+                    const ok = await checkAccessGuard();
+                    return;
+                }
+                if (!res.ok) throw new Error('bad');
+                mods = await res.json();
+                
+                // Animate Total Mods
+                updateStatWithAnimation('stat-mods', mods.length);
+
+                const list = document.getElementById('adminList');
+                if (mods.length === 0) {
+                    list.innerHTML = '<div style="color: var(--text-muted); font-size: 13px;">No mods yet.</div>';
+                    return;
+                }
+                list.innerHTML = mods.map(mod => `
+                    <div class="mod-list-item">
+                        <div class="mod-info">
+                            <span class="mod-title-text">${esc(mod.title)}</span>
+                            <span class="mod-game-text">${esc(mod.game)}</span>
+                        </div>
+                        <div class="mod-actions">
+                            <button type="button" class="mod-btn mod-btn-edit" onclick="editMod(${mod.id})" title="Edit"><i class="fas fa-pen"></i></button>
+                            <button type="button" class="mod-btn mod-btn-delete" onclick="deleteMod(${mod.id})" title="Delete"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (e) {}
+        }
+
+        function compressAndGetBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.src = e.target.result;
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        let width = img.width;
+                        let height = img.height;
+                        const MAX_SIZE = 800;
+                        if (width > height) { if (width > MAX_SIZE) { height *= MAX_SIZE / width; width = MAX_SIZE; } }
+                        else { if (height > MAX_SIZE) { width *= MAX_SIZE / height; height = MAX_SIZE; } }
+                        canvas.width = width; canvas.height = height;
+                        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+                        resolve(canvas.toDataURL('image/jpeg', 0.6));
+                    };
+                    img.onerror = reject;
+                };
+                reader.onerror = reject;
+            });
+        }
+
+        function renderImages() {
+            const container = document.getElementById('adminImgPreviewContainer');
+            container.innerHTML = '';
+            adminStagedImages.forEach((src, idx) => {
+                const div = document.createElement('div');
+                div.className = 'img-preview-item';
+                div.innerHTML = `<img src="${esc(src)}"><button type="button" class="remove-btn" onclick="removeImg(${idx})"><i class="fas fa-times"></i></button>`;
+                container.appendChild(div);
+            });
+        }
+        function removeImg(idx) { adminStagedImages.splice(idx, 1); renderImages(); }
+
+        document.getElementById('modImgFile').addEventListener('change', async function(e) {
+            const files = e.target.files;
+            if (files.length > 0) {
+                for (let i = 0; i < files.length; i++) {
+                    try {
+                        const b64 = await compressAndGetBase64(files[i]);
+                        adminStagedImages.push(b64);
+                    } catch (err) {}
+                }
+                renderImages();
+            }
+            this.value = '';
+        });
+
+        async function saveMod(e) {
+            e.preventDefault();
+            if (isBlockedByGuard) return;
+            const editId = document.getElementById('editModId').value;
+            const featuresArr = document.getElementById('modFeatures').value.split('\n').filter(f => f.trim() !== '');
+            let finalImages = [...adminStagedImages];
+            if (finalImages.length === 0) finalImages.push('https://via.placeholder.com/600x400?text=No+Image');
+
+            const payload = {
+                id: editId ? Number(editId) : undefined,
+                title: document.getElementById('modTitle').value,
+                game: document.getElementById('modGame').value,
+                category: document.getElementById('modCategory').value,
+                desc: document.getElementById('modDesc').value,
+                img: finalImages[0], images: finalImages,
+                author: document.getElementById('modAuthor').value,
+                version: document.getElementById('modVersion').value,
+                size: document.getElementById('modSize').value,
+                features: featuresArr,
+                youtubeUrl: document.getElementById('modYoutube').value,
+                downloadUrl: document.getElementById('modUrl').value
+            };
+
+            await showVerifyPopup(editId ? "Verifying Mod Update..." : "Verifying New Mod...");
+
+            try {
+                const r = await fetch('/api/mods', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include', body: JSON.stringify(payload)
+                });
+                if (r.ok) {
+                    showAlert(editId ? 'Mod updated!' : 'Mod added!', 'Success', 'success');
+                    resetForm(); loadMods();
+                } else if (r.status === 401) {
+                    showAlert('Session expired. Please sign in again.', 'Error', 'error');
+                    setTimeout(() => location.reload(), 1500);
+                } else if (r.status === 403) {
+                    const ok = await checkAccessGuard();
+                    if (ok) {
+                        const errData = await r.json().catch(() => ({}));
+                        showAlert(errData.error || 'Admin panel is disabled.', 'Error', 'error');
+                    }
+                } else {
+                    const errData = await r.json().catch(() => ({}));
+                    showAlert(errData.error || 'Failed to save mod.', 'Error', 'error');
+                }
+            } catch (err) { showAlert('Network error.', 'Error', 'error'); }
+        }
+
+        function resetForm() {
+            document.getElementById('addModForm').reset();
+            document.getElementById('editModId').value = '';
+            adminStagedImages = []; renderImages();
+            document.getElementById('adminSubmitBtn').innerHTML = '<i class="fas fa-plus"></i> Add Mod';
+            document.getElementById('cancelEditBtn').style.display = 'none';
+        }
+
+        function editMod(id) {
+            if (isBlockedByGuard) return;
+            const mod = mods.find(m => m.id === id);
+            if (!mod) return;
+            document.getElementById('editModId').value = mod.id;
+            document.getElementById('modTitle').value = mod.title;
+            document.getElementById('modGame').value = mod.game;
+            document.getElementById('modCategory').value = mod.category;
+            document.getElementById('modDesc').value = mod.desc;
+            document.getElementById('modAuthor').value = mod.author || 'Loch';
+            document.getElementById('modVersion').value = mod.version || '1.0';
+            document.getElementById('modSize').value = mod.size || '15MB';
+            document.getElementById('modFeatures').value = (mod.features || []).join('\n');
+            document.getElementById('modYoutube').value = mod.youtubeUrl || '';
+            document.getElementById('modUrl').value = mod.downloadUrl || '';
+            adminStagedImages = [...(mod.images || [])];
+            renderImages();
+            document.getElementById('adminSubmitBtn').innerHTML = '<i class="fas fa-save"></i> Save Changes';
+            document.getElementById('cancelEditBtn').style.display = 'block';
+            document.getElementById('add-mod-section').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        async function deleteMod(id) {
+            if (isBlockedByGuard) return;
+            if (!(await showConfirm('Are you sure you want to delete this mod?', 'Delete Mod'))) return;
+            await showVerifyPopup("Verifying Deletion...");
+            try {
+                const r = await fetch('/api/mods/' + id, { method: 'DELETE', credentials: 'include' });
+                if (r.status === 401) {
+                    showAlert('Session expired. Please sign in again.', 'Error', 'error');
+                    setTimeout(() => location.reload(), 1500);
+                    return;
+                }
+                if (r.status === 403) {
+                    const ok = await checkAccessGuard();
+                    if (ok) {
+                        const errData = await r.json().catch(() => ({}));
+                        showAlert(errData.error || 'Admin panel is disabled.', 'Error', 'error');
+                    }
+                    return;
+                }
+                loadMods();
+            } catch(e) { showAlert('Network error', 'Error', 'error'); }
+        }
+    </script>
+</body>
+</html>

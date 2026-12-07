@@ -1,0 +1,8 @@
+MONGODB_URI=mongodb+srv://gg2009studying_db_user:rgqfLnCUnmaMfegg@cluster0.7zqji1o.mongodb.net/
+NODE_ENV=production
+JWT_SECRET=f8a9c2e1b7d4f6a3c8e5b2d9f1a4c7e0b3d6f9a2c5e8b1d4f7a0c3e6b9d2f5a8
+ADMIN_EMAIL=dminLaylochLL@gmail.com
+ADMIN_PASS=dminLayrloch9685743210
+OWNER_EMAIL=OwnerLayloch022009@gmail.com
+OWNER_PASS=OwnerLayloch0220099685743210
+PORT=3000

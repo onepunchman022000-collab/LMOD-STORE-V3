@@ -1,0 +1,8 @@
+{
+  "name": "LMOD-FREE",
+  "description": "Premium Game Mods Hub with Admin Control and .zip Package Uploader",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

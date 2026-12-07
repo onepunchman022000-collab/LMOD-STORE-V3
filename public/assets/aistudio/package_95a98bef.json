@@ -1,0 +1,21 @@
+{
+  "name": "gm-mod",
+  "version": "1.0.0",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "hash": "node -e \"console.log(require('bcryptjs').hashSync(process.argv[1],12))\"",
+    "secret": "node -e \"console.log(require('crypto').randomBytes(48).toString('hex'))\""
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2",
+    "cookie-parser": "^1.4.6",
+    "express-rate-limit": "^7.4.0",
+    "dotenv": "^16.4.5",
+    "mongodb": "^6.3.0"
+  }
+}
