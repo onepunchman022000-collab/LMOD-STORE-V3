@@ -6,7 +6,7 @@ import zlib from 'node:zlib';
 import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import { GridFSBucket, MongoClient } from 'mongodb';
-import type { Collection, Db } from 'mongodb';
+import type { Collection, Db, MongoClientOptions } from 'mongodb';
 import multer from 'multer';
 import type {
   CommunityLink,
@@ -157,7 +157,7 @@ let mongoModsColl: Collection<MongoModDoc> | null = null;
 let mongoUsersColl: Collection<MongoUserDoc> | null = null;
 let mongoCredsColl: Collection<{ _id: string; data: CredentialsFile }> | null = null;
 let mongoGridFs: GridFSBucket | null = null;
-let dbBackend: 'darkred-db' | 'memory' = 'memory';
+let dbBackend: 'mongodb' | 'memory' = 'memory';
 let lastDbError: string | null = null;
 let lastDbSyncAt: number | null = null;
 let mongoConnectingPromise: Promise<boolean> | null = null;
@@ -430,7 +430,7 @@ function mergeMemoryMutationsIntoRemoteDb(
   });
 }
 
-async function syncCredentialsWithDarkRedDb(): Promise<void> {
+async function syncCredentialsWithMongoDb(): Promise<void> {
   if (!mongoCredsColl) return;
   const existingCreds = await mongoCredsColl.findOne({ _id: 'auth' });
   if (!existingCreds && (credentialsCache.admin || credentialsCache.owner)) {
@@ -458,8 +458,8 @@ async function syncCredentialsWithDarkRedDb(): Promise<void> {
   }
 }
 
-function resolveDarkRedDbUri(): string | null {
-  return normalizeMongoConnectionUri(process.env.DARKRED_DB_URL || process.env.MONGODB_URI);
+function resolveMongoDbUri(): string | null {
+  return normalizeMongoConnectionUri(process.env.MONGODB_URL || process.env.MONGODB_URI);
 }
 
 function sanitizeDbErrorMessage(msg: string): string {
@@ -468,9 +468,11 @@ function sanitizeDbErrorMessage(msg: string): string {
 
 function createMongoClientWithSanitizedUri(uri: string): MongoClient {
   let currentUri = uri;
-  const clientOptions = {
+  const clientOptions: MongoClientOptions = {
     serverSelectionTimeoutMS: 10_000,
     connectTimeoutMS: 10_000,
+    family: 4,
+    autoSelectFamily: false,
   };
 
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -487,7 +489,7 @@ function createMongoClientWithSanitizedUri(uri: string): MongoClient {
         const nextUri = stripMongoUriQueryPositions(currentUri, positions);
         if (nextUri !== currentUri) {
           console.warn(
-            `Stripped unsupported DARKRED_DB_URL query option(s) at position: ${positions.join(', ')}`
+            `Stripped unsupported MONGODB_URL query option(s) at position: ${positions.join(', ')}`
           );
           currentUri = nextUri;
           continue;
@@ -500,15 +502,15 @@ function createMongoClientWithSanitizedUri(uri: string): MongoClient {
   return new MongoClient(currentUri, clientOptions);
 }
 
-async function initDarkRedDbIfConfigured(): Promise<boolean> {
-  if (dbBackend === 'darkred-db' && mongoClient && mongoStateColl && mongoModsColl && mongoUsersColl) {
+async function initMongoDbIfConfigured(): Promise<boolean> {
+  if (dbBackend === 'mongodb' && mongoClient && mongoStateColl && mongoModsColl && mongoUsersColl) {
     return true;
   }
   if (mongoConnectingPromise) {
     return mongoConnectingPromise;
   }
 
-  const uri = resolveDarkRedDbUri();
+  const uri = resolveMongoDbUri();
   if (!uri) {
     dbBackend = 'memory';
     return false;
@@ -582,14 +584,14 @@ async function initDarkRedDbIfConfigured(): Promise<boolean> {
       mongoUsersColl = usersColl;
       mongoCredsColl = credsColl;
       mongoGridFs = bucket;
-      dbBackend = 'darkred-db';
+      dbBackend = 'mongodb';
       lastDbError = null;
       lastDbSyncAt = Date.now();
       localMutationsBeforeDb = 0;
 
-      await syncCredentialsWithDarkRedDb().catch((err) => {
+      await syncCredentialsWithMongoDb().catch((err) => {
         console.warn(
-          'DARKRED_DB_URL credential sync warning:',
+          'MONGODB_URL credential sync warning:',
           sanitizeDbErrorMessage(err instanceof Error ? err.message : String(err))
         );
       });
@@ -607,7 +609,14 @@ async function initDarkRedDbIfConfigured(): Promise<boolean> {
       const rawMsg = err instanceof Error ? err.message : String(err);
       lastDbError = sanitizeDbErrorMessage(rawMsg);
       dbBackend = 'memory';
-      console.warn('DARKRED_DB_URL unavailable (in-memory only, db.json disabled):', lastDbError);
+      if (/ssl alert number 80|tlsv1 alert internal error/i.test(lastDbError)) {
+        console.warn(
+          'MONGODB_URL TLS handshake rejected (SSL alert 80). Verify MongoDB Atlas Network Access allows 0.0.0.0/0 for Render and cluster is active:',
+          lastDbError
+        );
+      } else {
+        console.warn('MONGODB_URL unavailable (in-memory only, db.json disabled):', lastDbError);
+      }
       scheduleDbReconnectLoop();
       return false;
     } finally {
@@ -619,17 +628,17 @@ async function initDarkRedDbIfConfigured(): Promise<boolean> {
 }
 
 function scheduleDbReconnectLoop(): void {
-  const uri = resolveDarkRedDbUri();
-  if (!uri || mongoReconnectTimer || dbBackend === 'darkred-db') return;
+  const uri = resolveMongoDbUri();
+  if (!uri || mongoReconnectTimer || dbBackend === 'mongodb') return;
   mongoReconnectTimer = setInterval(() => {
-    if (dbBackend === 'darkred-db') {
+    if (dbBackend === 'mongodb') {
       if (mongoReconnectTimer) {
         clearInterval(mongoReconnectTimer);
         mongoReconnectTimer = null;
       }
       return;
     }
-    void initDarkRedDbIfConfigured();
+    void initMongoDbIfConfigured();
   }, 15_000);
 }
 
@@ -649,8 +658,8 @@ async function flushMongoWrites(): Promise<void> {
 
   mongoFlushPromise = (async () => {
     while (dirtyState || dirtyMods || dirtyUsers) {
-      if (dbBackend !== 'darkred-db' || !mongoStateColl || !mongoModsColl || !mongoUsersColl) {
-        const reconnected = await initDarkRedDbIfConfigured();
+      if (dbBackend !== 'mongodb' || !mongoStateColl || !mongoModsColl || !mongoUsersColl) {
+        const reconnected = await initMongoDbIfConfigured();
         if (!reconnected) {
           scheduleDbRetry();
           return;
@@ -727,7 +736,7 @@ async function flushMongoWrites(): Promise<void> {
       } catch (err) {
         const msg = sanitizeDbErrorMessage(err instanceof Error ? err.message : String(err));
         lastDbError = msg;
-        console.error('DARKRED_DB_URL sync error (will retry):', msg);
+        console.error('MONGODB_URL sync error (will retry):', msg);
         if (syncState) dirtyState = true;
         if (syncMods) dirtyMods = true;
         if (syncUsers) dirtyUsers = true;
@@ -759,7 +768,7 @@ function saveDb(scopes: { state?: boolean; mods?: boolean; users?: boolean } = {
   if (markAll || scopes.mods) dirtyMods = true;
   if (markAll || scopes.users) dirtyUsers = true;
 
-  if (dbBackend !== 'darkred-db') {
+  if (dbBackend !== 'mongodb') {
     localMutationsBeforeDb += 1;
     return;
   }
@@ -773,12 +782,12 @@ function loadCredentialsFile(): CredentialsFile {
 
 function saveCredentialsFile(creds: CredentialsFile) {
   credentialsCache = creds;
-  if (mongoCredsColl && dbBackend === 'darkred-db') {
+  if (mongoCredsColl && dbBackend === 'mongodb') {
     void mongoCredsColl
       .updateOne({ _id: 'auth' }, { $set: { data: creds } }, { upsert: true })
       .catch((err) => {
         console.error(
-          'Failed to sync credentials to DARKRED_DB_URL:',
+          'Failed to sync credentials to MONGODB_URL:',
           sanitizeDbErrorMessage(err instanceof Error ? err.message : String(err))
         );
       });
@@ -865,7 +874,7 @@ function cleanupUnreferencedZip(storedName: string | undefined) {
     }
   }
 
-  if (mongoGridFs && dbBackend === 'darkred-db') {
+  if (mongoGridFs && dbBackend === 'mongodb') {
     void mongoGridFs
       .find({ filename: safeName })
       .toArray()
@@ -994,7 +1003,7 @@ function getHotPackage(safeBasename: string): HotPackageEntry | null {
 }
 
 function warmGridFsToDiskBackground(safeBasename: string, resolvedPath: string): Promise<void> {
-  if (!mongoGridFs || dbBackend !== 'darkred-db') return Promise.resolve();
+  if (!mongoGridFs || dbBackend !== 'mongodb') return Promise.resolve();
   if (!resolvedPath.startsWith(UPLOADS_DIR + path.sep)) return Promise.resolve();
   const existing = pendingGridFsWarms.get(safeBasename);
   if (existing) return existing;
@@ -1071,7 +1080,7 @@ async function warmModPackageIntoRam(safeBasename: string): Promise<void> {
     }
     return;
   } catch {
-    // Not on local disk yet; restore from DARKRED_DB_URL GridFS if available
+    // Not on local disk yet; restore from MONGODB_URL GridFS if available
   }
 
   await warmGridFsToDiskBackground(safeBasename, resolvedPath);
@@ -1094,7 +1103,7 @@ async function warmAllPackagesIntoRam(): Promise<void> {
 const activeGridFsTeeWrites = new Set<string>();
 
 function syncZipToGridFsBackground(storedBasename: string, storedPath: string) {
-  if (!mongoGridFs || dbBackend !== 'darkred-db') return;
+  if (!mongoGridFs || dbBackend !== 'mongodb') return;
   if (pendingGridFsUploads.has(storedBasename)) return;
 
   const ext = getPackageExtension(storedBasename);
@@ -1129,7 +1138,7 @@ function syncZipToGridFsBackground(storedBasename: string, storedPath: string) {
 }
 
 async function ensureUploadsBackedUpToGridFs(): Promise<void> {
-  if (!mongoGridFs || dbBackend !== 'darkred-db') return;
+  if (!mongoGridFs || dbBackend !== 'mongodb') return;
   for (const mod of db.mods) {
     for (const pkg of [mod.zipFile, mod.extraZipFile]) {
       const storedName = pkg?.storedName;
@@ -1334,9 +1343,9 @@ function collectRenderProjectEntries(): ZipBuildEntry[] {
 }
 
 async function startServer() {
-  // Connect DARKRED_DB_URL with a bounded startup wait so port binding is never blocked by slow DNS/network
+  // Connect MONGODB_URL with a bounded startup wait so port binding is never blocked by slow DNS/network
   await Promise.race([
-    initDarkRedDbIfConfigured().catch(() => false),
+    initMongoDbIfConfigured().catch(() => false),
     new Promise<void>((resolve) => setTimeout(resolve, 4000)),
   ]);
 
@@ -1345,16 +1354,16 @@ async function startServer() {
   app.use(express.json({ limit: '15mb' }));
 
   // ==========================================
-  // Health Check (Render / DARKRED_DB_URL)
+  // Health Check (Render / MONGODB_URL)
   // ==========================================
   app.get('/api/health', (_req, res) => {
-    const dbConfigured = Boolean(resolveDarkRedDbUri());
+    const dbConfigured = Boolean(resolveMongoDbUri());
     res.json({
       ok: true,
       service: 'lmod-free',
       db: dbBackend,
       dbConfigured,
-      persistentStorage: dbBackend === 'darkred-db',
+      persistentStorage: dbBackend === 'mongodb',
       lastDbError,
       lastDbSyncAt,
       uptimeSec: Math.round(process.uptime()),
@@ -2272,7 +2281,7 @@ async function startServer() {
         await pendingSync;
       }
 
-      if (mongoGridFs && dbBackend === 'darkred-db') {
+      if (mongoGridFs && dbBackend === 'mongodb') {
         let files: Array<{ length?: number; uploadDate?: Date }> = [];
         try {
           files = await mongoGridFs.find({ filename: safeBasename }).limit(1).toArray();
@@ -2490,7 +2499,7 @@ async function startServer() {
       const candidatePath = path.resolve(UPLOADS_DIR, path.basename(zipFile.storedName));
       const existsLocally =
         candidatePath.startsWith(UPLOADS_DIR + path.sep) && fs.existsSync(candidatePath);
-      if (!existsLocally && dbBackend !== 'darkred-db') {
+      if (!existsLocally && dbBackend !== 'mongodb') {
         res.status(400).json({ error: 'Uploaded .zip/.apk/.xapk/.lua package was not found on server.' });
         return;
       }
@@ -2577,7 +2586,7 @@ async function startServer() {
       const candidatePath = path.resolve(UPLOADS_DIR, path.basename(pkg.storedName));
       const existsLocally =
         candidatePath.startsWith(UPLOADS_DIR + path.sep) && fs.existsSync(candidatePath);
-      if (!existsLocally && dbBackend !== 'darkred-db') {
+      if (!existsLocally && dbBackend !== 'mongodb') {
         res.status(400).json({ error: 'Referenced .zip/.apk/.xapk/.lua package does not exist on server.' });
         return;
       }
@@ -2805,7 +2814,7 @@ async function startServer() {
 
     pushLog('upload', `Owner restored store backup (${db.mods.length} mods)`);
     saveDb();
-    if (dbBackend === 'darkred-db') {
+    if (dbBackend === 'mongodb') {
       await flushMongoWrites();
     }
 
@@ -3111,8 +3120,8 @@ async function startServer() {
       onlineCount: onlineDevices.length,
       totalDevices: db.users.length,
       dbBackend,
-      dbConfigured: Boolean(resolveDarkRedDbUri()),
-      persistentStorage: dbBackend === 'darkred-db',
+      dbConfigured: Boolean(resolveMongoDbUri()),
+      persistentStorage: dbBackend === 'mongodb',
       lastDbError,
       lastDbSyncAt,
       uptimeSec: Math.round(process.uptime()),
@@ -3397,7 +3406,7 @@ async function startServer() {
 
   const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(
-      `LMOD-FREE server running at http://0.0.0.0:${PORT} [db=${dbBackend}, persistent=${dbBackend === 'darkred-db'}]`
+      `LMOD-FREE server running at http://0.0.0.0:${PORT} [db=${dbBackend}, persistent=${dbBackend === 'mongodb'}]`
     );
     void warmAllPackagesIntoRam().catch(() => {});
   });
@@ -3416,7 +3425,7 @@ async function startServer() {
   async function handleGracefulShutdown(signal: string) {
     if (shuttingDown) return;
     shuttingDown = true;
-    console.log(`Received ${signal}; flushing DARKRED_DB_URL writes before exit...`);
+    console.log(`Received ${signal}; flushing MONGODB_URL writes before exit...`);
     if (mongoReconnectTimer) {
       clearInterval(mongoReconnectTimer);
       mongoReconnectTimer = null;
@@ -3428,7 +3437,7 @@ async function startServer() {
 
     await Promise.race([
       Promise.allSettled([
-        dbBackend === 'darkred-db' ? flushMongoWrites() : Promise.resolve(),
+        dbBackend === 'mongodb' ? flushMongoWrites() : Promise.resolve(),
         ...Array.from(pendingGridFsUploads.values()),
       ]),
       new Promise((resolve) => setTimeout(resolve, 8000)),

@@ -11,7 +11,7 @@ services:
         value: production
       - key: NODE_VERSION
         value: 22.22.0
-      - key: DARKRED_DB_URL
+      - key: MONGODB_URL
         sync: false
       - key: MONGODB_URI
         sync: false

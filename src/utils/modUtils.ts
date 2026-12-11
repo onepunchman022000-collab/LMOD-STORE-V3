@@ -805,14 +805,14 @@ const SRV_ONLY_MONGO_URI_OPTIONS = new Set([
 ]);
 
 function stripWrappingQuotesAndEnvPrefix(raw: string): string {
-  let clean = raw.trim();
+  let clean = raw.replace(/[\r\n]+/g, '').trim();
   if (
     (clean.startsWith('"') && clean.endsWith('"') && clean.length >= 2) ||
     (clean.startsWith("'") && clean.endsWith("'") && clean.length >= 2)
   ) {
     clean = clean.slice(1, -1).trim();
   }
-  const keyPrefixMatch = clean.match(/^(?:DARKRED_DB_URL|MONGODB_URI)\s*=\s*(.+)$/i);
+  const keyPrefixMatch = clean.match(/^(?:MONGODB_URL|MONGODB_URI|DARKRED_DB_URL)\s*=\s*(.+)$/i);
   if (keyPrefixMatch) {
     clean = keyPrefixMatch[1].trim();
     if (

@@ -623,11 +623,11 @@ test('offline Downloads, Ratings, and Loves sum across mods and survive server e
   }
 });
 
-test('normalizeMongoConnectionUri and stripMongoUriQueryPositions sanitize DARKRED_DB_URL unsupported options', async () => {
+test('normalizeMongoConnectionUri and stripMongoUriQueryPositions sanitize MONGODB_URL unsupported options', async () => {
   const { MongoClient } = await import('mongodb');
 
   const rawWithQuotesAndLegacy =
-    '  "DARKRED_DB_URL=darkred+srv://user:pass@cluster0.example.net/enterprise_db?retryWrites=true&w=majority&useNewUrlParser=true&useUnifiedTopology=true&w=majority&emptyOpt="  ';
+    '  "MONGODB_URL=mongodb+srv://user:pass@cluster0.example.net/enterprise_db?\nretryWrites=true&w=majority&useNewUrlParser=true&useUnifiedTopology=true&w=majority&emptyOpt="  ';
   const normalized = normalizeMongoConnectionUri(rawWithQuotesAndLegacy);
   assert.equal(
     normalized,
@@ -635,8 +635,15 @@ test('normalizeMongoConnectionUri and stripMongoUriQueryPositions sanitize DARKR
   );
   assert.doesNotThrow(() => new MongoClient(normalized!));
 
+  const rawDarkredPrefix =
+    '  "DARKRED_DB_URL=darkred+srv://user:pass@cluster0.example.net/enterprise_db?retryWrites=true&w=majority"  ';
+  assert.equal(
+    normalizeMongoConnectionUri(rawDarkredPrefix),
+    'mongodb+srv://user:pass@cluster0.example.net/enterprise_db?retryWrites=true&w=majority'
+  );
+
   const unknownOptsUri =
-    'darkred+srv://user:pass@cluster0.example.net/enterprise_db?retryWrites=true&w=majority&customOptA=1&customOptB=2';
+    'mongodb+srv://user:pass@cluster0.example.net/enterprise_db?retryWrites=true&w=majority&customOptA=1&customOptB=2';
   const baseNorm = normalizeMongoConnectionUri(unknownOptsUri)!;
   assert.throws(() => new MongoClient(baseNorm), /unsupported options, at position: 3, 4/);
   const stripped = stripMongoUriQueryPositions(baseNorm, [3, 4]);

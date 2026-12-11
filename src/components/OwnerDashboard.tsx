@@ -881,16 +881,16 @@ export function OwnerDashboard({
           />
         </div>
 
-        {/* DARKRED_DB_URL CLOUD DATABASE & JSON BACKUP */}
+        {/* MONGODB_URL CLOUD DATABASE & JSON BACKUP */}
         <section className="mb-5 rounded-xl border border-[var(--border-strong)] bg-[var(--card-bg)] p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-display flex items-center gap-2 text-lg font-bold">
                 <Database className="h-5 w-5 text-[var(--primary)]" />
-                Database (DARKRED_DB_URL) &amp; Backup
+                Database (MONGODB_URL) &amp; Backup
               </h2>
               <p className="text-xs text-[var(--text-muted)]">
-                Store data persists directly in your DARKRED_DB_URL cloud database (db.json disabled) with manual JSON export/restore.
+                Store data persists directly in your MONGODB_URL cloud database (db.json disabled) with manual JSON export/restore.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -925,7 +925,7 @@ export function OwnerDashboard({
           {healthStatus && (
             <div
               className={`rounded-xl border p-4 text-xs ${
-                healthStatus.db === 'darkred-db'
+                healthStatus.db === 'mongodb'
                   ? 'border-emerald-500/40 bg-emerald-950/15'
                   : 'border-amber-500/50 bg-amber-950/20'
               }`}
@@ -934,17 +934,17 @@ export function OwnerDashboard({
                 <div className="flex items-center gap-2">
                   <HardDrive
                     className={`h-4 w-4 ${
-                      healthStatus.db === 'darkred-db' ? 'text-emerald-400' : 'text-amber-400'
+                      healthStatus.db === 'mongodb' ? 'text-emerald-400' : 'text-amber-400'
                     }`}
                   />
                   <span
                     className={`font-mono-tabular font-bold uppercase tracking-wider ${
-                      healthStatus.db === 'darkred-db' ? 'text-emerald-300' : 'text-amber-300'
+                      healthStatus.db === 'mongodb' ? 'text-emerald-300' : 'text-amber-300'
                     }`}
                   >
-                    {healthStatus.db === 'darkred-db'
-                      ? 'DARKRED_DB_URL // CONNECTED (NO db.json)'
-                      : 'DARKRED_DB_URL // IN-MEMORY ONLY (NO db.json)'}
+                    {healthStatus.db === 'mongodb'
+                      ? 'MONGODB_URL // CONNECTED (NO db.json)'
+                      : 'MONGODB_URL // IN-MEMORY ONLY (NO db.json)'}
                   </span>
                 </div>
                 <span className="font-mono-tabular text-[11px] text-[var(--text-muted)]">
@@ -952,18 +952,35 @@ export function OwnerDashboard({
                 </span>
               </div>
 
-              {healthStatus.db !== 'darkred-db' && (
+              {healthStatus.db !== 'mongodb' && (
                 <p className="mt-2 leading-relaxed text-amber-200/90">
                   {healthStatus.dbConfigured
-                    ? 'DARKRED_DB_URL is set, but currently unreachable (retrying automatically every 15s). Local db.json is disabled.'
-                    : 'Set DARKRED_DB_URL in your Environment Variables to persist Mods, Uploads, Users, Visits, Downloads, Loves, and Ratings. Local db.json is disabled.'}
+                    ? 'MONGODB_URL is set, but currently unreachable (retrying automatically every 15s). Local db.json is disabled.'
+                    : 'Set MONGODB_URL in your Environment Variables to persist Mods, Uploads, Users, Visits, Downloads, Loves, and Ratings. Local db.json is disabled.'}
                 </p>
               )}
 
               {healthStatus.lastDbError && (
-                <p className="font-mono-tabular mt-2 text-[11px] text-red-400">
-                  Last DB Error: {healthStatus.lastDbError}
-                </p>
+                <div className="mt-2 space-y-1.5">
+                  <p className="font-mono-tabular break-all text-[11px] text-red-400">
+                    Last DB Error: {healthStatus.lastDbError}
+                  </p>
+                  {/ssl alert number 80|tlsv1 alert internal error/i.test(healthStatus.lastDbError) && (
+                    <p className="rounded-lg border border-red-500/30 bg-red-950/30 px-2.5 py-2 text-[11px] leading-relaxed text-red-200">
+                      Fix Tip (SSL Alert 80): MongoDB Atlas rejects connections with TLS Alert 80 when Render&apos;s IP is not whitelisted or the cluster is paused. In MongoDB Atlas go to <strong>Security → Network Access → Add IP Address → Allow Access From Anywhere (0.0.0.0/0)</strong>, then wait 15s for automatic reconnect.
+                    </p>
+                  )}
+                  {/ENOTFOUND|querySrv/i.test(healthStatus.lastDbError) && (
+                    <p className="rounded-lg border border-red-500/30 bg-red-950/30 px-2.5 py-2 text-[11px] leading-relaxed text-red-200">
+                      Fix Tip (DNS): The hostname in MONGODB_URL could not be resolved. Copy the exact connection string from MongoDB Atlas → Connect → Drivers.
+                    </p>
+                  )}
+                  {/authentication failed|bad auth/i.test(healthStatus.lastDbError) && (
+                    <p className="rounded-lg border border-red-500/30 bg-red-950/30 px-2.5 py-2 text-[11px] leading-relaxed text-red-200">
+                      Fix Tip (Auth): Database username or password in MONGODB_URL was rejected. Verify the Database User credentials and URL-encode special password characters.
+                    </p>
+                  )}
+                </div>
               )}
 
               {healthStatus.lastDbSyncAt && (

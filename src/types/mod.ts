@@ -115,7 +115,7 @@ export interface UserDevice {
 export interface TerminalStatusResponse {
   onlineCount: number;
   totalDevices: number;
-  dbBackend: 'darkred-db' | 'memory' | 'local';
+  dbBackend: 'mongodb' | 'memory' | 'local';
   dbConfigured?: boolean;
   persistentStorage?: boolean;
   lastDbError?: string | null;
@@ -139,7 +139,7 @@ export interface TerminalStatusResponse {
 export interface HealthStatusResponse {
   ok: boolean;
   service: string;
-  db: 'darkred-db' | 'memory' | 'local';
+  db: 'mongodb' | 'memory' | 'local';
   dbConfigured: boolean;
   persistentStorage: boolean;
   lastDbError: string | null;
