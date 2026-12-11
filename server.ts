@@ -2,6 +2,7 @@ import 'dotenv/config';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import tls from 'node:tls';
 import zlib from 'node:zlib';
 import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
@@ -466,13 +467,17 @@ function sanitizeDbErrorMessage(msg: string): string {
   return msg.replace(/((?:mongodb|darkred)(?:\+srv)?:\/\/)([^:@/\s]+):([^@/\s]+)@/gi, '$1***:***@');
 }
 
-function createMongoClientWithSanitizedUri(uri: string): MongoClient {
+function createMongoClientWithSanitizedUri(
+  uri: string,
+  extraOptions?: Partial<MongoClientOptions>
+): MongoClient {
   let currentUri = uri;
   const clientOptions: MongoClientOptions = {
-    serverSelectionTimeoutMS: 10_000,
-    connectTimeoutMS: 10_000,
+    serverSelectionTimeoutMS: 5_000,
+    connectTimeoutMS: 5_000,
     family: 4,
     autoSelectFamily: false,
+    ...extraOptions,
   };
 
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -502,6 +507,36 @@ function createMongoClientWithSanitizedUri(uri: string): MongoClient {
   return new MongoClient(currentUri, clientOptions);
 }
 
+async function connectMongoClientWithTlsFallback(uri: string): Promise<MongoClient> {
+  let primaryClient = createMongoClientWithSanitizedUri(uri);
+  try {
+    await primaryClient.connect();
+    return primaryClient;
+  } catch (primaryErr) {
+    await primaryClient.close().catch(() => {});
+    const primaryMsg = primaryErr instanceof Error ? primaryErr.message : String(primaryErr);
+    if (!/ssl alert|tlsv1 alert|ssl3_read_bytes|err_ssl_/i.test(primaryMsg)) {
+      throw primaryErr;
+    }
+
+    const compatClient = createMongoClientWithSanitizedUri(uri, {
+      secureContext: tls.createSecureContext({
+        minVersion: 'TLSv1.2',
+        maxVersion: 'TLSv1.2',
+        secureOptions: crypto.constants.SSL_OP_LEGACY_SERVER_CONNECT,
+      }),
+    });
+    try {
+      await compatClient.connect();
+      console.warn('MONGODB_URL connected using TLSv1.2 + SSL_OP_LEGACY_SERVER_CONNECT fallback.');
+      return compatClient;
+    } catch (compatErr) {
+      await compatClient.close().catch(() => {});
+      throw compatErr;
+    }
+  }
+}
+
 async function initMongoDbIfConfigured(): Promise<boolean> {
   if (dbBackend === 'mongodb' && mongoClient && mongoStateColl && mongoModsColl && mongoUsersColl) {
     return true;
@@ -519,8 +554,7 @@ async function initMongoDbIfConfigured(): Promise<boolean> {
   mongoConnectingPromise = (async () => {
     let client: MongoClient | null = null;
     try {
-      client = createMongoClientWithSanitizedUri(uri);
-      await client.connect();
+      client = await connectMongoClientWithTlsFallback(uri);
       const database = client.db();
       const stateColl = database.collection<MongoGlobalStateDoc>('lmod_state');
       const modsColl = database.collection<MongoModDoc>('lmod_mods');

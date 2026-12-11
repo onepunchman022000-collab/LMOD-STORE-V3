@@ -642,6 +642,13 @@ test('normalizeMongoConnectionUri and stripMongoUriQueryPositions sanitize MONGO
     'mongodb+srv://user:pass@cluster0.example.net/enterprise_db?retryWrites=true&w=majority'
   );
 
+  const stdAtlasUri =
+    'mongodb://user:pass@cluster0-shard-00-00.abcde.mongodb.net:27017/enterprise_db?replicaSet=atlas-xyz-shard-0&authSource=admin';
+  assert.equal(
+    normalizeMongoConnectionUri(stdAtlasUri),
+    'mongodb://user:pass@cluster0-shard-00-00.abcde.mongodb.net:27017/enterprise_db?replicaSet=atlas-xyz-shard-0&authSource=admin&tls=true'
+  );
+
   const unknownOptsUri =
     'mongodb+srv://user:pass@cluster0.example.net/enterprise_db?retryWrites=true&w=majority&customOptA=1&customOptB=2';
   const baseNorm = normalizeMongoConnectionUri(unknownOptsUri)!;

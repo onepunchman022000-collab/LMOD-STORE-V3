@@ -846,32 +846,35 @@ export function normalizeMongoConnectionUri(rawInput?: string | null): string | 
   }
 
   const qIdx = clean.indexOf('?');
-  if (qIdx === -1) {
-    return clean;
-  }
-
-  const base = clean.slice(0, qIdx);
-  const query = clean.slice(qIdx + 1);
+  const base = qIdx === -1 ? clean : clean.slice(0, qIdx);
+  const query = qIdx === -1 ? '' : clean.slice(qIdx + 1);
   const isSrv = /^mongodb\+srv:\/\//i.test(base);
+  const isAtlasStandardHost = !isSrv && /\.mongodb\.net(?:[:/]|$)/i.test(base);
   const seenKeys = new Set<string>();
   const keptParams: string[] = [];
 
-  for (const part of query.split('&')) {
-    if (!part) continue;
-    const eqIdx = part.indexOf('=');
-    if (eqIdx <= 0) continue;
-    const rawKey = part.slice(0, eqIdx).trim();
-    const rawVal = part.slice(eqIdx + 1);
-    if (!rawKey || !rawVal) continue;
+  if (query) {
+    for (const part of query.split('&')) {
+      if (!part) continue;
+      const eqIdx = part.indexOf('=');
+      if (eqIdx <= 0) continue;
+      const rawKey = part.slice(0, eqIdx).trim();
+      const rawVal = part.slice(eqIdx + 1);
+      if (!rawKey || !rawVal) continue;
 
-    const lowerKey = rawKey.toLowerCase();
-    if (LEGACY_OR_DISALLOWED_MONGO_URI_OPTIONS.has(lowerKey)) continue;
-    if (!isSrv && SRV_ONLY_MONGO_URI_OPTIONS.has(lowerKey)) continue;
+      const lowerKey = rawKey.toLowerCase();
+      if (LEGACY_OR_DISALLOWED_MONGO_URI_OPTIONS.has(lowerKey)) continue;
+      if (!isSrv && SRV_ONLY_MONGO_URI_OPTIONS.has(lowerKey)) continue;
 
-    const isReadPrefTags = lowerKey === 'readpreferencetags';
-    if (!isReadPrefTags && seenKeys.has(lowerKey)) continue;
-    seenKeys.add(lowerKey);
-    keptParams.push(`${rawKey}=${rawVal}`);
+      const isReadPrefTags = lowerKey === 'readpreferencetags';
+      if (!isReadPrefTags && seenKeys.has(lowerKey)) continue;
+      seenKeys.add(lowerKey);
+      keptParams.push(`${rawKey}=${rawVal}`);
+    }
+  }
+
+  if (isAtlasStandardHost && !seenKeys.has('tls') && !seenKeys.has('ssl')) {
+    keptParams.push('tls=true');
   }
 
   return keptParams.length > 0 ? `${base}?${keptParams.join('&')}` : base;
