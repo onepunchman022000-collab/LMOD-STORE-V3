@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  ExternalLink,
   FileArchive,
   FileCode2,
   Heart,
@@ -17,7 +18,7 @@ import {
   Youtube,
 } from 'lucide-react';
 import type { ModItem, ModStatsEntry } from '../types/mod';
-import { getModPackages, getPackageExtension, getYouTubeId } from '../utils/modUtils';
+import { getModPackages, getPackageExtension, getYouTubeId, isSafeHttpUrl } from '../utils/modUtils';
 
 interface ModDetailModalProps {
   mod: ModItem | null;
@@ -62,16 +63,12 @@ export function ModDetailModal({
       : [];
   const youtubeId = getYouTubeId(mod.youtubeUrl);
   const currentImg = images.length > 0 ? images[imgIndex % images.length] : '';
-  const { apk, xapk, all: attachedPackages } = getModPackages(mod);
-  const hasDualApkXapk = Boolean(apk && xapk);
+  const { all: attachedPackages } = getModPackages(mod);
   const primaryPkg = attachedPackages[0] || null;
   const packageExt = primaryPkg ? getPackageExtension(primaryPkg.originalName) : null;
-  const PackageIcon =
-    packageExt === '.apk' || packageExt === '.xapk' || hasDualApkXapk
-      ? Smartphone
-      : packageExt === '.lua'
-      ? FileCode2
-      : FileArchive;
+  const mediafireLink =
+    mod.mediafireUrl && isSafeHttpUrl(mod.mediafireUrl) ? mod.mediafireUrl.trim() : '';
+  const hasPkgAndMediafire = Boolean(primaryPkg && mediafireLink);
 
   return (
     <div
@@ -177,12 +174,12 @@ export function ModDetailModal({
               )}
             </div>
 
-            {attachedPackages.length > 0 && (
+            {(attachedPackages.length > 0 || mediafireLink) && (
               <div className="divide-y divide-[var(--border)] border-t border-[var(--border)] bg-[var(--surface-elevated)]/60">
                 {attachedPackages.map((pkg, idx) => {
                   const ext = getPackageExtension(pkg.originalName);
                   const PkgIcon =
-                    ext === '.apk' || ext === '.xapk'
+                    ext === '.apk'
                       ? Smartphone
                       : ext === '.lua'
                       ? FileCode2
@@ -213,6 +210,20 @@ export function ModDetailModal({
                     </div>
                   );
                 })}
+                {mediafireLink && (
+                  <div className="space-y-1 p-4">
+                    <div className="font-mono-tabular flex items-center justify-between gap-2 text-xs font-bold text-sky-400">
+                      <span className="flex items-center gap-1.5">
+                        <ExternalLink className="h-4 w-4 shrink-0" />
+                        <span>Links Mediafire</span>
+                      </span>
+                      <span className="text-[11px] font-semibold">Mirror Ready</span>
+                    </div>
+                    <p className="font-mono-tabular truncate text-[11px] text-[var(--text-muted)]">
+                      {mediafireLink}
+                    </p>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -282,8 +293,8 @@ export function ModDetailModal({
                 <span>
                   {mod.disableDownload
                     ? 'Download Disabled'
-                    : hasDualApkXapk
-                    ? 'Download .apk / .xapk'
+                    : hasPkgAndMediafire
+                    ? `Download ${packageExt || '.apk'} / MediaFire`
                     : packageExt
                     ? `Download ${packageExt}`
                     : 'Download'}

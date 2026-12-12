@@ -27,6 +27,7 @@ export interface ModItem {
   youtubeUrl?: string;
   videoUrl?: string;
   downloadUrl: string;
+  mediafireUrl?: string;
   zipFile?: ZipPackageMeta | null;
   extraZipFile?: ZipPackageMeta | null;
   disableDownload?: boolean;

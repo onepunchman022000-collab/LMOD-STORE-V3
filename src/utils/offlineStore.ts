@@ -83,9 +83,7 @@ async function inspectPackageHeaderInBrowser(file: File): Promise<{
   }
 
   const fallbackPreview =
-    ext === '.xapk'
-      ? ['manifest.json', 'base.apk']
-      : ext === '.apk'
+    ext === '.apk'
       ? ['AndroidManifest.xml', 'classes.dex']
       : [safeName];
 
@@ -140,9 +138,7 @@ export async function saveLocalPackageBlob(
   const normalizedExt = getPackageExtension(normalizedName);
   const expectedMime = getPackageMimeType(normalizedExt);
   const needsBinaryMimeFix =
-    normalizedExt === '.xapk'
-      ? file.type !== expectedMime
-      : normalizedExt !== '.lua' && (!file.type || file.type.startsWith('text/'));
+    normalizedExt !== '.lua' && (!file.type || file.type.startsWith('text/'));
   const cleanFile =
     normalizedName !== file.name || needsBinaryMimeFix
       ? new File([file], normalizedName, { type: expectedMime })
@@ -203,10 +199,7 @@ export async function loadLocalPackageBlob(storedName: string): Promise<Blob | n
   const safeName = normalizePackageFilename(record.filename) || record.filename || '';
   const ext = getPackageExtension(safeName);
   const expectedMime = getPackageMimeType(ext);
-  if (
-    (ext === '.xapk' && record.blob.type !== expectedMime) ||
-    (ext !== '.lua' && (!record.blob.type || record.blob.type.startsWith('text/')))
-  ) {
+  if (ext !== '.lua' && (!record.blob.type || record.blob.type.startsWith('text/'))) {
     return record.blob.slice(0, record.blob.size, expectedMime);
   }
   return record.blob;
@@ -250,10 +243,7 @@ export async function getCachedDownloadedPackageBlob(
     const safeName = normalizePackageFilename(record.filename) || record.filename || '';
     const ext = getPackageExtension(safeName);
     const expectedMime = getPackageMimeType(ext);
-    if (
-      (ext === '.xapk' && record.blob.type !== expectedMime) ||
-      (ext !== '.lua' && (!record.blob.type || record.blob.type.startsWith('text/')))
-    ) {
+    if (ext !== '.lua' && (!record.blob.type || record.blob.type.startsWith('text/'))) {
       return record.blob.slice(0, record.blob.size, expectedMime);
     }
     return record.blob;
@@ -318,14 +308,15 @@ export async function saveOfflineMod(payload: Partial<ModItem>): Promise<ModItem
     images: Array.isArray(payload.images) ? payload.images : [],
     author: payload.author || 'Owner',
     version: payload.version || '1.0',
-    size: payload.size || payload.zipFile?.sizeFormatted || payload.extraZipFile?.sizeFormatted || 'Local',
+    size: payload.size || payload.zipFile?.sizeFormatted || 'Local',
     badge: payload.badge,
     features: Array.isArray(payload.features) ? payload.features : [],
     youtubeUrl: payload.youtubeUrl || '',
     videoUrl: payload.videoUrl || '',
     downloadUrl: payload.downloadUrl || '',
+    mediafireUrl: payload.mediafireUrl || '',
     zipFile: payload.zipFile || null,
-    extraZipFile: payload.extraZipFile || null,
+    extraZipFile: null,
     disableDownload: Boolean(payload.disableDownload),
   };
 

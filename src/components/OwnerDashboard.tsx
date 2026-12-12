@@ -192,12 +192,10 @@ export function OwnerDashboard({
   const [modYoutube, setModYoutube] = useState('');
   const [sourceMode, setSourceMode] = useState<'zip' | 'url'>('zip');
   const [modZipFile, setModZipFile] = useState<ZipPackageMeta | null>(null);
-  const [modExtraZipFile, setModExtraZipFile] = useState<ZipPackageMeta | null>(null);
+  const [modMediafireUrl, setModMediafireUrl] = useState('');
   const [modDownloadUrl, setModDownloadUrl] = useState('');
   const [uploadingPackage, setUploadingPackage] = useState(false);
-  const [uploadingExtraPackage, setUploadingExtraPackage] = useState(false);
   const [autoUpdatingPackage, setAutoUpdatingPackage] = useState(false);
-  const [autoUpdatingExtraPackage, setAutoUpdatingExtraPackage] = useState(false);
   const [editingIsLocalMod, setEditingIsLocalMod] = useState(false);
   const [isOfflineMode, setIsOfflineMode] = useState(false);
   const [modDisableDownload, setModDisableDownload] = useState(false);
@@ -521,11 +519,10 @@ export function OwnerDashboard({
     setModDisableDownload(false);
     setSourceMode('zip');
     setModZipFile(null);
-    setModExtraZipFile(null);
+    setModMediafireUrl('');
     setModDownloadUrl('');
     setEditingIsLocalMod(false);
     setAutoUpdatingPackage(false);
-    setAutoUpdatingExtraPackage(false);
     setModError(null);
   }
 
@@ -543,20 +540,17 @@ export function OwnerDashboard({
     setModFeatures((mod.features || []).join('\n'));
     setModYoutube(mod.youtubeUrl || '');
     setModDisableDownload(Boolean(mod.disableDownload));
-    if (mod.zipFile || mod.extraZipFile) {
+    if (mod.zipFile) {
       setSourceMode('zip');
-      setModZipFile(mod.zipFile || null);
-      setModExtraZipFile(mod.extraZipFile || null);
+      setModZipFile(mod.zipFile);
+      setModMediafireUrl(mod.mediafireUrl || '');
       setModDownloadUrl('');
-      setEditingIsLocalMod(
-        isLocalOfflinePackage(mod.zipFile?.storedName) ||
-          isLocalOfflinePackage(mod.extraZipFile?.storedName)
-      );
+      setEditingIsLocalMod(isLocalOfflinePackage(mod.zipFile?.storedName));
     } else {
       setSourceMode('url');
       setModZipFile(null);
-      setModExtraZipFile(null);
-      setModDownloadUrl(mod.downloadUrl || '');
+      setModMediafireUrl('');
+      setModDownloadUrl(mod.downloadUrl || mod.mediafireUrl || '');
       setEditingIsLocalMod(false);
     }
     setModError(null);
@@ -596,72 +590,39 @@ export function OwnerDashboard({
     }
   }
 
-  async function handleExtraZipPackageChange(uploaded: ZipPackageMeta | null) {
-    setModError(null);
-    setModExtraZipFile(uploaded);
-    if (uploaded && !modTitle.trim()) {
-      setModTitle(deriveModTitleFromZipName(uploaded.originalName));
-    }
-    if (uploaded && !modZipFile && !modSize.trim()) {
-      setModSize(uploaded.sizeFormatted);
-    }
-
-    if (editModId !== null) {
-      setAutoUpdatingExtraPackage(true);
-      const patchRes = await updateModPackageApi(
-        token,
-        editModId,
-        uploaded,
-        modZipFile?.sizeFormatted || uploaded?.sizeFormatted,
-        'extra'
-      );
-      setAutoUpdatingExtraPackage(false);
-
-      if (!patchRes.ok || !patchRes.mod) {
-        setModError(patchRes.error || 'Failed to update companion .xapk/.apk file.');
-        onNotify('error', patchRes.error || 'Failed to update companion file.');
-        return;
-      }
-
-      const updatedMod = patchRes.mod;
-      setModExtraZipFile(updatedMod.extraZipFile ?? uploaded);
-      setMods((prev) => prev.map((m) => (m.id === updatedMod.id ? updatedMod : m)));
-      onModsChanged();
-      onNotify(
-        'success',
-        uploaded
-          ? `Attached ${uploaded.originalName} to "${updatedMod.title}" immediately!`
-          : `Removed companion file from "${updatedMod.title}".`
-      );
-    }
-  }
-
   async function handleSaveMod(e: React.FormEvent) {
     e.preventDefault();
     setModError(null);
 
-    if (
-      uploadingPackage ||
-      uploadingExtraPackage ||
-      autoUpdatingPackage ||
-      autoUpdatingExtraPackage
-    ) {
+    if (uploadingPackage || autoUpdatingPackage) {
       setModError('Please wait for the file upload & sync to complete.');
       return;
     }
 
     const activeZip = sourceMode === 'zip' ? modZipFile : null;
-    const activeExtraZip = sourceMode === 'zip' ? modExtraZipFile : null;
+    const normalizedMediafire = normalizeExternalDownloadUrl(modMediafireUrl);
     const activeUrl =
       sourceMode === 'url' ? normalizeExternalDownloadUrl(modDownloadUrl) : '';
+
+    if (sourceMode === 'zip' && normalizedMediafire && !isSafeHttpUrl(normalizedMediafire)) {
+      setModError('Links Mediafire must be a valid https:// or http:// URL.');
+      return;
+    }
+
+    const activeMediafireUrl =
+      sourceMode === 'zip'
+        ? normalizedMediafire
+        : /mediafire\.com/i.test(activeUrl)
+        ? activeUrl
+        : '';
 
     const check = validateModInput({
       title: modTitle,
       game: modGame,
       category: modCategory,
       desc: modDesc,
-      downloadUrl: activeUrl,
-      hasZipFile: Boolean(activeZip || activeExtraZip),
+      downloadUrl: activeUrl || activeMediafireUrl,
+      hasZipFile: Boolean(activeZip),
       youtubeUrl: modYoutube,
     });
 
@@ -685,19 +646,14 @@ export function OwnerDashboard({
       images: modImages,
       author: modAuthor.trim() || 'Loch',
       version: modVersion.trim() || '1.0',
-      size:
-        modSize.trim() ||
-        (activeZip
-          ? activeZip.sizeFormatted
-          : activeExtraZip
-          ? activeExtraZip.sizeFormatted
-          : '15MB'),
+      size: modSize.trim() || (activeZip ? activeZip.sizeFormatted : '15MB'),
       badge: modBadge,
       features,
       youtubeUrl: modYoutube.trim(),
       downloadUrl: activeUrl,
+      mediafireUrl: activeMediafireUrl,
       zipFile: activeZip,
-      extraZipFile: activeExtraZip,
+      extraZipFile: null,
       disableDownload: modDisableDownload,
     });
     setSavingMod(false);
@@ -1594,7 +1550,7 @@ export function OwnerDashboard({
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display flex items-center gap-2 text-lg font-bold">
               <PlusCircle className="h-5 w-5 text-[var(--primary)]" />
-              {editModId ? 'Edit Mod & Package (.zip / .apk / .xapk / .lua)' : 'Add Mod & Upload (.zip / .apk / .xapk / .lua)'}
+              {editModId ? 'Edit Mod & Package (.zip / .apk / .lua)' : 'Add Mod & Upload (.zip / .apk / .lua)'}
             </h2>
             {editModId && (
               <button
@@ -1614,7 +1570,7 @@ export function OwnerDashboard({
                   EDITING MOD #{editModId}
                 </span>
                 <p className="truncate font-semibold text-[var(--text-main)]">
-                  {modTitle || 'Selected Mod'} — Upload/Replace .zip, .apk, .xapk, or .lua below to update immediately
+                  {modTitle || 'Selected Mod'} — Upload/Replace .zip, .apk, or .lua below to update immediately
                 </p>
               </div>
               <button
@@ -1736,7 +1692,7 @@ export function OwnerDashboard({
                     }`}
                   >
                     <FileArchive className="h-3.5 w-3.5" />
-                    Upload .zip / .apk / .xapk / .lua
+                    Upload .zip / .apk / .lua
                   </button>
                   <button
                     type="button"
@@ -1748,7 +1704,7 @@ export function OwnerDashboard({
                     }`}
                   >
                     <LinkIcon className="h-3.5 w-3.5" />
-                    External URL
+                    Links Mediafire / URL
                   </button>
                 </div>
               </div>
@@ -1769,32 +1725,40 @@ export function OwnerDashboard({
                     }}
                   />
 
-                  <div className="rounded-lg border border-red-500/30 bg-red-950/15 p-3.5">
+                  <div className="rounded-lg border border-sky-500/35 bg-sky-950/15 p-3.5">
                     <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono-tabular text-[11px] font-bold tracking-wide text-red-400 uppercase">
-                        + Second Package (.apk / .xapk in same Mod)
-                      </span>
+                      <label
+                        htmlFor="owner-mod-mediafire-url"
+                        className="font-mono-tabular flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-sky-400 uppercase"
+                      >
+                        <LinkIcon className="h-3.5 w-3.5" />
+                        + Links Mediafire (Optional alongside File)
+                      </label>
                       <span className="text-[11px] text-[var(--text-muted)]">
-                        Optional — upload both .apk &amp; .xapk together
+                        Optional — lets users choose File Download or MediaFire
                       </span>
                     </div>
-                    <ZipUploader
-                      token={token}
-                      value={modExtraZipFile}
-                      isEditingExisting={editModId !== null}
-                      autoUpdating={autoUpdatingExtraPackage}
-                      localOnly={isOfflineMode}
-                      onLocalOnlyChange={setIsOfflineMode}
-                      forceLocalMode={isOfflineMode}
-                      acceptExtensions={['.apk', '.xapk']}
-                      customPromptTitle="Upload companion .xapk or .apk into this same mod"
-                      customPromptSubtitle="Lets players choose between .apk and .xapk in Confirm Download"
-                      customButtonLabel="Add .xapk / .apk (Dual Package)"
-                      onUploadingChange={setUploadingExtraPackage}
-                      onChange={(uploaded) => {
-                        void handleExtraZipPackageChange(uploaded);
-                      }}
-                    />
+                    <div className="flex items-center gap-2">
+                      <input
+                        id="owner-mod-mediafire-url"
+                        type="url"
+                        value={modMediafireUrl}
+                        onChange={(e) => setModMediafireUrl(e.target.value)}
+                        placeholder="https://www.mediafire.com/file/..."
+                        aria-label="Links Mediafire URL"
+                        className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-color)] px-3 py-2.5 text-sm outline-none focus:border-sky-500"
+                      />
+                      {modMediafireUrl.trim() && (
+                        <button
+                          type="button"
+                          onClick={() => setModMediafireUrl('')}
+                          aria-label="Clear MediaFire link"
+                          className="shrink-0 rounded-lg border border-[var(--border)] bg-[var(--surface-elevated)] px-2.5 py-2.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-main)] cursor-pointer"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               ) : (
@@ -1802,8 +1766,8 @@ export function OwnerDashboard({
                   type="url"
                   value={modDownloadUrl}
                   onChange={(e) => setModDownloadUrl(e.target.value)}
-                  placeholder="https://mediafire.com/..."
-                  aria-label="External Download URL"
+                  placeholder="https://www.mediafire.com/file/..."
+                  aria-label="Links Mediafire or External Download URL"
                   className="w-full rounded-lg border border-[var(--border)] bg-[var(--bg-color)] px-3 py-2.5 text-sm outline-none focus:border-[var(--primary)]"
                 />
               )}
@@ -1916,19 +1880,13 @@ export function OwnerDashboard({
             <div className="flex flex-col gap-2 sm:flex-row">
               <button
                 type="submit"
-                disabled={
-                  savingMod ||
-                  uploadingPackage ||
-                  uploadingExtraPackage ||
-                  autoUpdatingPackage ||
-                  autoUpdatingExtraPackage
-                }
+                disabled={savingMod || uploadingPackage || autoUpdatingPackage}
                 className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-[var(--primary)] py-3 text-sm font-bold text-white transition hover:bg-[var(--primary-hover)] disabled:opacity-60 cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
-                {uploadingPackage || uploadingExtraPackage
+                {uploadingPackage
                   ? 'Uploading File...'
-                  : autoUpdatingPackage || autoUpdatingExtraPackage
+                  : autoUpdatingPackage
                   ? 'Updating Mod...'
                   : savingMod
                   ? 'Saving...'
@@ -1971,7 +1929,7 @@ export function OwnerDashboard({
                             DL DISABLED
                           </span>
                         )}
-                        {mod.zipFile || mod.extraZipFile ? (
+                        {mod.zipFile || mod.mediafireUrl ? (
                           <div className="flex flex-wrap items-center gap-1.5">
                             {mod.zipFile && (
                               <span className="font-mono-tabular inline-flex items-center gap-1 rounded border border-red-500/35 bg-red-950/30 px-2 py-0.5 text-[10px] font-semibold text-red-400">
@@ -1979,10 +1937,10 @@ export function OwnerDashboard({
                                 {mod.zipFile.originalName} ({mod.zipFile.sizeFormatted})
                               </span>
                             )}
-                            {mod.extraZipFile && (
-                              <span className="font-mono-tabular inline-flex items-center gap-1 rounded border border-emerald-500/35 bg-emerald-950/30 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
-                                <FileArchive className="h-3 w-3" />
-                                {mod.extraZipFile.originalName} ({mod.extraZipFile.sizeFormatted})
+                            {mod.mediafireUrl && (
+                              <span className="font-mono-tabular inline-flex items-center gap-1 rounded border border-sky-500/35 bg-sky-950/30 px-2 py-0.5 text-[10px] font-semibold text-sky-400">
+                                <LinkIcon className="h-3 w-3" />
+                                Links Mediafire
                               </span>
                             )}
                           </div>
@@ -1998,7 +1956,7 @@ export function OwnerDashboard({
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
-                      {(mod.zipFile || mod.extraZipFile) && (
+                      {mod.zipFile && (
                         <a
                           href={`/api/mods/${mod.id}/download`}
                           aria-label={`Download package for ${mod.title}`}

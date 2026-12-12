@@ -1253,10 +1253,9 @@ const uploadZipMiddleware = multer({
     const lower = normalizePackageFilename(file.originalname).toLowerCase();
     const isZip = lower.endsWith('.zip');
     const isApk = lower.endsWith('.apk');
-    const isXapk = lower.endsWith('.xapk');
     const isLua = lower.endsWith('.lua');
-    if (!isZip && !isApk && !isXapk && !isLua) {
-      cb(new Error('Only .zip, .apk, .xapk, and .lua files are allowed.'));
+    if (!isZip && !isApk && !isLua) {
+      cb(new Error('Only .zip, .apk, and .lua files are allowed.'));
       return;
     }
     cb(null, true);
@@ -1675,12 +1674,7 @@ async function startServer() {
   // ==========================================
   function isAllowedPackageFile(name: string): boolean {
     const lower = normalizePackageFilename(name).toLowerCase();
-    return (
-      lower.endsWith('.zip') ||
-      lower.endsWith('.apk') ||
-      lower.endsWith('.xapk') ||
-      lower.endsWith('.lua')
-    );
+    return lower.endsWith('.zip') || lower.endsWith('.apk') || lower.endsWith('.lua');
   }
 
   function finalizeZipFileOnDisk(
@@ -1708,7 +1702,7 @@ async function startServer() {
         entryCount = 1;
         entriesPreview = [safeOriginalName];
       }
-    } else if (ext === '.apk' || ext === '.xapk') {
+    } else if (ext === '.apk') {
       const inspection = inspectZipFileOnDisk(storedPath, sizeBytes);
       if (!inspection.validMagic) {
         if (fs.existsSync(storedPath)) fs.unlinkSync(storedPath);
@@ -1722,8 +1716,6 @@ async function startServer() {
       entriesPreview =
         inspection.entriesPreview.length > 0
           ? inspection.entriesPreview
-          : ext === '.xapk'
-          ? ['manifest.json', 'base.apk']
           : ['AndroidManifest.xml', 'classes.dex'];
     } else {
       const inspection = inspectZipFileOnDisk(storedPath, sizeBytes);
@@ -1788,7 +1780,7 @@ async function startServer() {
       }
 
       if (!isAllowedPackageFile(decodedName)) {
-        res.status(400).json({ error: 'Only .zip, .apk, .xapk, and .lua files are allowed.' });
+        res.status(400).json({ error: 'Only .zip, .apk, and .lua files are allowed.' });
         return;
       }
 
@@ -1855,7 +1847,7 @@ async function startServer() {
     const sha256 = typeof req.body?.sha256 === 'string' ? req.body.sha256 : undefined;
 
     if (!rawName || !isAllowedPackageFile(rawName)) {
-      res.status(400).json({ error: 'Only .zip, .apk, .xapk, and .lua files are allowed.' });
+      res.status(400).json({ error: 'Only .zip, .apk, and .lua files are allowed.' });
       return;
     }
     const ext = getPackageExtension(rawName);
@@ -2539,7 +2531,7 @@ async function startServer() {
       : null;
 
     if (slot === 'primary' && !zipFile) {
-      res.status(400).json({ error: 'Valid .zip, .apk, .xapk, or .lua package metadata is required.' });
+      res.status(400).json({ error: 'Valid .zip, .apk, or .lua package metadata is required.' });
       return;
     }
 
@@ -2555,7 +2547,7 @@ async function startServer() {
       const existsLocally =
         candidatePath.startsWith(UPLOADS_DIR + path.sep) && fs.existsSync(candidatePath);
       if (!existsLocally && dbBackend !== 'mongodb') {
-        res.status(400).json({ error: 'Uploaded .zip/.apk/.xapk/.lua package was not found on server.' });
+        res.status(400).json({ error: 'Uploaded .zip/.apk/.lua package was not found on server.' });
         return;
       }
     }
@@ -2610,39 +2602,25 @@ async function startServer() {
     const body = req.body || {};
     const rawPrimary: ZipPackageMeta | null =
       body.zipFile && typeof body.zipFile.storedName === 'string' ? body.zipFile : null;
-    const rawExtra: ZipPackageMeta | null =
-      body.extraZipFile && typeof body.extraZipFile.storedName === 'string' ? body.extraZipFile : null;
     let zipFile: ZipPackageMeta | null = rawPrimary
       ? {
           ...rawPrimary,
           originalName: sanitizeZipFilename(rawPrimary.originalName || rawPrimary.storedName),
         }
       : null;
-    let extraZipFile: ZipPackageMeta | null = rawExtra
-      ? {
-          ...rawExtra,
-          originalName: sanitizeZipFilename(rawExtra.originalName || rawExtra.storedName),
-        }
-      : null;
 
-    if (!zipFile && extraZipFile) {
-      zipFile = extraZipFile;
-      extraZipFile = null;
-    }
-
-    for (const pkg of [zipFile, extraZipFile]) {
-      if (!pkg) continue;
-      if (pkg.storedName.startsWith('local-idb:')) {
+    if (zipFile) {
+      if (zipFile.storedName.startsWith('local-idb:')) {
         res.status(400).json({
           error: 'Offline-only packages cannot be published to the online store. Upload with internet enabled.',
         });
         return;
       }
-      const candidatePath = path.resolve(UPLOADS_DIR, path.basename(pkg.storedName));
+      const candidatePath = path.resolve(UPLOADS_DIR, path.basename(zipFile.storedName));
       const existsLocally =
         candidatePath.startsWith(UPLOADS_DIR + path.sep) && fs.existsSync(candidatePath);
       if (!existsLocally && dbBackend !== 'mongodb') {
-        res.status(400).json({ error: 'Referenced .zip/.apk/.xapk/.lua package does not exist on server.' });
+        res.status(400).json({ error: 'Referenced .zip/.apk/.lua package does not exist on server.' });
         return;
       }
     }
@@ -2651,14 +2629,23 @@ async function startServer() {
       typeof body.downloadUrl === 'string'
         ? normalizeExternalDownloadUrl(body.downloadUrl)
         : '';
+    const normalizedMediafireUrl =
+      typeof body.mediafireUrl === 'string'
+        ? normalizeExternalDownloadUrl(body.mediafireUrl)
+        : '';
+
+    if (normalizedMediafireUrl && !isSafeHttpUrl(normalizedMediafireUrl)) {
+      res.status(400).json({ error: 'MediaFire link must be a valid http(s) URL.' });
+      return;
+    }
 
     const validation = validateModInput({
       title: body.title,
       game: body.game,
       category: body.category,
       desc: body.desc,
-      downloadUrl: normalizedExternalUrl,
-      hasZipFile: Boolean(zipFile || extraZipFile),
+      downloadUrl: normalizedExternalUrl || normalizedMediafireUrl,
+      hasZipFile: Boolean(zipFile),
       youtubeUrl: body.youtubeUrl,
     });
 
@@ -2687,8 +2674,9 @@ async function startServer() {
 
     if (editId && Number.isFinite(editId) && editId > 0) {
       const idx = await findOrLoadModIndex(editId);
-      const finalDownloadUrl =
-        zipFile || extraZipFile ? `/api/mods/${editId}/download` : normalizedExternalUrl;
+      const finalDownloadUrl = zipFile
+        ? `/api/mods/${editId}/download`
+        : normalizedExternalUrl || normalizedMediafireUrl;
 
       if (idx === -1) {
         const upsertedMod: ModItem = {
@@ -2712,8 +2700,9 @@ async function startServer() {
           features,
           youtubeUrl: typeof body.youtubeUrl === 'string' ? body.youtubeUrl.trim() : '',
           downloadUrl: finalDownloadUrl,
+          mediafireUrl: normalizedMediafireUrl,
           zipFile,
-          extraZipFile,
+          extraZipFile: null,
           disableDownload: Boolean(body.disableDownload),
         };
         db.mods.unshift(upsertedMod);
@@ -2750,15 +2739,16 @@ async function startServer() {
         features,
         youtubeUrl: typeof body.youtubeUrl === 'string' ? body.youtubeUrl.trim() : '',
         downloadUrl: finalDownloadUrl,
+        mediafireUrl: normalizedMediafireUrl,
         zipFile,
-        extraZipFile,
+        extraZipFile: null,
         disableDownload: Boolean(body.disableDownload),
       };
 
       if (previousZipName && previousZipName !== zipFile?.storedName) {
         cleanupUnreferencedZip(previousZipName);
       }
-      if (previousExtraZipName && previousExtraZipName !== extraZipFile?.storedName) {
+      if (previousExtraZipName) {
         cleanupUnreferencedZip(previousExtraZipName);
       }
 
@@ -2787,9 +2777,12 @@ async function startServer() {
       badge: body.badge || 'NEW',
       features,
       youtubeUrl: typeof body.youtubeUrl === 'string' ? body.youtubeUrl.trim() : '',
-      downloadUrl: zipFile || extraZipFile ? `/api/mods/${newId}/download` : normalizedExternalUrl,
+      downloadUrl: zipFile
+        ? `/api/mods/${newId}/download`
+        : normalizedExternalUrl || normalizedMediafireUrl,
+      mediafireUrl: normalizedMediafireUrl,
       zipFile,
-      extraZipFile,
+      extraZipFile: null,
       disableDownload: Boolean(body.disableDownload),
     };
 
@@ -2797,8 +2790,8 @@ async function startServer() {
     db.stats.mods[String(newId)] = { downloads: 0, loves: 0, ratings: 0 };
     pushLog(
       'upload',
-      zipFile && extraZipFile
-        ? `Published "${newMod.title}" with ${zipFile.originalName} + ${extraZipFile.originalName}`
+      zipFile && normalizedMediafireUrl
+        ? `Published "${newMod.title}" with ${zipFile.originalName} + MediaFire link`
         : zipFile
         ? `Published "${newMod.title}" with ${zipFile.originalName}`
         : `Published "${newMod.title}"`

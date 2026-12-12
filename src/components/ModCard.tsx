@@ -15,7 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import type { ModItem, ModStatsEntry } from '../types/mod';
-import { getModPackages, getPackageExtension, getYouTubeId, timeAgo } from '../utils/modUtils';
+import { getModPackages, getPackageExtension, getYouTubeId, isSafeHttpUrl, timeAgo } from '../utils/modUtils';
 
 interface ModCardProps {
   mod: ModItem;
@@ -69,12 +69,13 @@ export function ModCard({
   }, [autoSlideEnabled, images.length, playingVideo]);
 
   const currentImg = images[imgIndex];
-  const { apk, xapk, primary, extra } = getModPackages(mod);
-  const hasDualApkXapk = Boolean(apk && xapk);
-  const primaryPkg = primary || extra;
+  const { primary } = getModPackages(mod);
+  const hasMediafireLink = Boolean(mod.mediafireUrl && isSafeHttpUrl(mod.mediafireUrl));
+  const primaryPkg = primary;
   const packageExt = primaryPkg ? getPackageExtension(primaryPkg.originalName) : null;
+  const hasPkgAndMediafire = Boolean(primaryPkg && hasMediafireLink);
   const PackageIcon =
-    packageExt === '.apk' || packageExt === '.xapk' || hasDualApkXapk
+    packageExt === '.apk'
       ? Smartphone
       : packageExt === '.lua'
       ? FileCode2
@@ -127,10 +128,12 @@ export function ModCard({
 
             <div className="pointer-events-none absolute inset-x-3 bottom-2.5 z-10 flex items-center justify-between text-[11px] font-medium text-white/90">
               <span className="font-mono-tabular truncate">
-                {hasDualApkXapk
-                  ? '.APK + .XAPK Package'
+                {hasPkgAndMediafire
+                  ? `${(packageExt || '.apk').toUpperCase()} + MediaFire`
                   : packageExt
                   ? `${packageExt.toUpperCase()} ${packageExt === '.lua' ? 'Script' : 'Package'}`
+                  : hasMediafireLink
+                  ? 'Links Mediafire'
                   : mod.badge || 'Release'}
               </span>
               {images.length > 1 && (
@@ -210,13 +213,12 @@ export function ModCard({
           <p className="font-mono-tabular mb-2.5 flex items-center gap-1.5 truncate text-xs text-emerald-400">
             <PackageIcon className="h-3.5 w-3.5 shrink-0" />
             <span className="truncate">
-              {hasDualApkXapk
-                ? `${apk!.originalName} + ${xapk!.originalName}`
-                : `${primaryPkg.originalName} (${
-                    packageExt === '.lua'
-                      ? `${primaryPkg.entryCount} lines`
-                      : `${primaryPkg.entryCount} files`
-                  })`}
+              {primaryPkg.originalName} ({
+                packageExt === '.lua'
+                  ? `${primaryPkg.entryCount} lines`
+                  : `${primaryPkg.entryCount} files`
+              })
+              {hasMediafireLink ? ' + MediaFire Link' : ''}
             </span>
           </p>
         )}
@@ -252,8 +254,8 @@ export function ModCard({
             <span>
               {mod.disableDownload
                 ? 'Download Disabled'
-                : hasDualApkXapk
-                ? 'Download .apk / .xapk'
+                : hasPkgAndMediafire
+                ? `Download ${packageExt || '.apk'} / MediaFire`
                 : packageExt
                 ? `Download ${packageExt}`
                 : 'Download'}

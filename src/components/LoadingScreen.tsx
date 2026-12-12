@@ -68,7 +68,7 @@ export function LoadingScreen({
         </h1>
 
         <p className="mb-6 text-sm leading-relaxed text-[var(--text-muted)]">
-          {subtitle || 'Your verified destination for .zip, .apk, .xapk, and .lua game mods'}
+          {subtitle || 'Your verified destination for .zip, .apk, and .lua game mods'}
         </p>
 
         <div className="mb-2 flex items-center justify-between text-xs text-[var(--text-muted)]">

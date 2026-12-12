@@ -37,7 +37,7 @@ export function HeroSection({
         <span aria-hidden="true" className="mx-2 text-[var(--primary)]">
           ·
         </span>
-        <span>.zip, .apk, .xapk &amp; .lua ready</span>
+        <span>.zip, .apk &amp; .lua ready</span>
       </p>
 
       <h1 className="font-display mx-auto mb-3.5 max-w-3xl text-3xl font-bold leading-tight tracking-tight text-balance md:text-5xl">

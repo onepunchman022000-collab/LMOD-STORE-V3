@@ -40,7 +40,7 @@ interface ZipUploaderProps {
   autoUpdating?: boolean;
   forceOnlineMode?: boolean;
   onUploadingChange?: (uploading: boolean) => void;
-  acceptExtensions?: Array<'.zip' | '.apk' | '.xapk' | '.lua'>;
+  acceptExtensions?: Array<'.zip' | '.apk' | '.lua'>;
   customPromptTitle?: string;
   customPromptSubtitle?: string;
   customButtonLabel?: string;
@@ -58,7 +58,7 @@ export function ZipUploader({
   autoUpdating = false,
   forceOnlineMode = false,
   onUploadingChange,
-  acceptExtensions = ['.zip', '.apk', '.xapk', '.lua'],
+  acceptExtensions = ['.zip', '.apk', '.lua'],
   customPromptTitle,
   customPromptSubtitle,
   customButtonLabel,
@@ -120,9 +120,7 @@ export function ZipUploader({
     const normalizedExt = getPackageExtension(normalizedName);
     const expectedMime = getPackageMimeType(normalizedExt);
     const needsBinaryMimeFix =
-      normalizedExt === '.xapk'
-        ? file.type !== expectedMime
-        : normalizedExt !== '.lua' && (!file.type || file.type.startsWith('text/'));
+      normalizedExt !== '.lua' && (!file.type || file.type.startsWith('text/'));
     const cleanFile =
       normalizedName !== file.name || needsBinaryMimeFix
         ? new File([file], normalizedName, { type: expectedMime })
@@ -131,9 +129,8 @@ export function ZipUploader({
     const lowerName = cleanFile.name.toLowerCase();
     const isZip = lowerName.endsWith('.zip');
     const isApk = lowerName.endsWith('.apk');
-    const isXapk = lowerName.endsWith('.xapk');
     const isLua = lowerName.endsWith('.lua');
-    const detectedExt = isXapk ? '.xapk' : isApk ? '.apk' : isLua ? '.lua' : isZip ? '.zip' : null;
+    const detectedExt = isApk ? '.apk' : isLua ? '.lua' : isZip ? '.zip' : null;
 
     if (!detectedExt || !acceptExtensions.includes(detectedExt)) {
       const allowedLabel = acceptExtensions.join(', ');
@@ -152,15 +149,13 @@ export function ZipUploader({
       return;
     }
 
-    if (isZip || isApk || isXapk) {
+    if (isZip || isApk) {
       try {
         const headerBuffer = await cleanFile.slice(0, 4).arrayBuffer();
         const headerBytes = new Uint8Array(headerBuffer);
         if (!isZipMagicBytes(headerBytes)) {
           setError(
-            isXapk
-              ? 'Invalid file header. Only genuine .xapk packages are accepted.'
-              : isApk
+            isApk
               ? 'Invalid file header. Only genuine .apk packages are accepted.'
               : 'Invalid file header. Only genuine .zip archives are accepted.'
           );
@@ -252,7 +247,7 @@ export function ZipUploader({
 
   const uploadedExt = getPackageExtension(value?.originalName);
   const UploadedIcon =
-    uploadedExt === '.apk' || uploadedExt === '.xapk'
+    uploadedExt === '.apk'
       ? Smartphone
       : uploadedExt === '.lua'
       ? FileCode2
@@ -263,7 +258,6 @@ export function ZipUploader({
     ...acceptExtensions,
     ...(acceptExtensions.includes('.zip') ? ['application/zip'] : []),
     ...(acceptExtensions.includes('.apk') ? ['application/vnd.android.package-archive'] : []),
-    ...(acceptExtensions.includes('.xapk') ? ['application/octet-stream'] : ['application/octet-stream']),
     ...(acceptExtensions.includes('.lua') ? ['text/plain', 'text/x-lua'] : []),
   ].join(',');
 
@@ -473,8 +467,8 @@ export function ZipUploader({
               <p className="text-sm font-semibold">
                 {customPromptTitle ||
                   (isEditingExisting
-                    ? 'Upload new .zip, .apk, .xapk, or .lua to update this mod immediately'
-                    : 'Drop a .zip, .apk, .xapk, or .lua file here')}
+                    ? 'Upload new .zip, .apk, or .lua to update this mod immediately'
+                    : 'Drop a .zip, .apk, or .lua file here')}
               </p>
               <p className="mt-1 text-xs text-[var(--text-muted)]">
                 {customPromptSubtitle ||
@@ -482,7 +476,7 @@ export function ZipUploader({
                     ? 'Offline device storage only (not visible to internet visitors) · Up to 1000 GB (Unlimited)'
                     : isEditingExisting
                     ? 'Online server upload · Saves into this mod automatically right after upload'
-                    : 'Online server upload via internet · Verified .zip, .apk, .xapk & .lua up to 1000 GB (Unlimited)')}
+                    : 'Online server upload via internet · Verified .zip, .apk & .lua up to 1000 GB (Unlimited)')}
               </p>
 
               <button
@@ -491,7 +485,7 @@ export function ZipUploader({
                 className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-bold text-white transition hover:bg-[var(--primary-hover)] cursor-pointer whitespace-nowrap"
               >
                 <FileArchive className="h-3.5 w-3.5" />
-                {customButtonLabel || 'Choose .zip / .apk / .xapk / .lua'}
+                {customButtonLabel || 'Choose .zip / .apk / .lua'}
               </button>
             </>
           )}

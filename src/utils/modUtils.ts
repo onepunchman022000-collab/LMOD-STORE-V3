@@ -66,19 +66,16 @@ export function formatEta(seconds: number): string {
   return `${hrs}h ${remMins}m`;
 }
 
-export type PackageExtension = '.zip' | '.apk' | '.xapk' | '.lua';
+export type PackageExtension = '.zip' | '.apk' | '.lua';
 
 export function normalizePackageFilename(rawName?: string | null): string {
-  const trimmed = (rawName || '').trim();
-  if (!trimmed) return '';
-  return trimmed.replace(/\.xapk(?:\.(?:apk|zip|txt))+$/i, '.xapk');
+  return (rawName || '').trim();
 }
 
 export function getPackageExtension(filename?: string | null): PackageExtension {
   const clean = normalizePackageFilename((filename || '').split(/[?#]/)[0])
     .toLowerCase()
     .trim();
-  if (clean.endsWith('.xapk')) return '.xapk';
   if (clean.endsWith('.apk')) return '.apk';
   if (clean.endsWith('.lua')) return '.lua';
   return '.zip';
@@ -88,45 +85,36 @@ export function getPackageMimeType(filenameOrExt?: string | null): string {
   const ext =
     filenameOrExt === '.zip' ||
     filenameOrExt === '.apk' ||
-    filenameOrExt === '.xapk' ||
     filenameOrExt === '.lua'
       ? filenameOrExt
       : getPackageExtension(filenameOrExt);
 
   if (ext === '.apk') return 'application/vnd.android.package-archive';
-  if (ext === '.xapk') return 'application/octet-stream';
   if (ext === '.lua') return 'text/x-lua; charset=utf-8';
   return 'application/zip';
 }
 
 export function getModPackages(
-  mod: Pick<ModItem, 'zipFile' | 'extraZipFile'>
+  mod: Pick<ModItem, 'zipFile'>
 ): {
   primary: ZipPackageMeta | null;
-  extra: ZipPackageMeta | null;
   apk: ZipPackageMeta | null;
-  xapk: ZipPackageMeta | null;
   all: ZipPackageMeta[];
 } {
   const primary = mod.zipFile || null;
-  const extra = mod.extraZipFile || null;
-  const all = [primary, extra].filter((p): p is ZipPackageMeta => Boolean(p));
-  const apk = all.find((p) => getPackageExtension(p.originalName) === '.apk') || null;
-  const xapk = all.find((p) => getPackageExtension(p.originalName) === '.xapk') || null;
-  return { primary, extra, apk, xapk, all };
+  const all = primary ? [primary] : [];
+  const apk = primary && getPackageExtension(primary.originalName) === '.apk' ? primary : null;
+  return { primary, apk, all };
 }
 
 export function getModPackageExtension(
-  mod: Pick<ModItem, 'zipFile' | 'extraZipFile' | 'downloadUrl'>
+  mod: Pick<ModItem, 'zipFile' | 'downloadUrl'> & { mediafireUrl?: string }
 ): PackageExtension | null {
   if (mod.zipFile?.originalName) {
     return getPackageExtension(mod.zipFile.originalName);
   }
-  if (mod.extraZipFile?.originalName) {
-    return getPackageExtension(mod.extraZipFile.originalName);
-  }
-  const cleanUrl = (mod.downloadUrl || '').split(/[?#]/)[0].toLowerCase().trim();
-  if (cleanUrl.endsWith('.xapk')) return '.xapk';
+  const targetUrl = mod.downloadUrl || mod.mediafireUrl || '';
+  const cleanUrl = targetUrl.split(/[?#]/)[0].toLowerCase().trim();
   if (cleanUrl.endsWith('.apk')) return '.apk';
   if (cleanUrl.endsWith('.lua')) return '.lua';
   if (cleanUrl.endsWith('.zip')) return '.zip';
@@ -134,7 +122,7 @@ export function getModPackageExtension(
 }
 
 export function modMatchesFormatFilter(
-  mod: Pick<ModItem, 'zipFile' | 'extraZipFile' | 'downloadUrl'>,
+  mod: Pick<ModItem, 'zipFile' | 'downloadUrl'> & { mediafireUrl?: string },
   formatFilter: 'all' | PackageExtension
 ): boolean {
   if (formatFilter === 'all') return true;
@@ -142,19 +130,17 @@ export function modMatchesFormatFilter(
   if (all.length > 0) {
     return all.some((pkg) => getPackageExtension(pkg.originalName) === formatFilter);
   }
-  const urlExt = getModPackageExtension({ zipFile: null, extraZipFile: null, downloadUrl: mod.downloadUrl });
+  const targetUrl = mod.downloadUrl || mod.mediafireUrl || '';
+  const urlExt = getModPackageExtension({ zipFile: null, downloadUrl: targetUrl });
   if (urlExt) return urlExt === formatFilter;
-  return new RegExp(`\\${formatFilter}(?:[?#&]|$)`, 'i').test(mod.downloadUrl || '');
+  return new RegExp(`\\${formatFilter}(?:[?#&]|$)`, 'i').test(targetUrl);
 }
 
 export function getModDownloadFilename(
-  mod: Pick<ModItem, 'title' | 'zipFile' | 'extraZipFile' | 'downloadUrl'>
+  mod: Pick<ModItem, 'title' | 'zipFile' | 'downloadUrl'>
 ): string {
   if (mod.zipFile?.originalName) {
     return sanitizeZipFilename(mod.zipFile.originalName);
-  }
-  if (mod.extraZipFile?.originalName) {
-    return sanitizeZipFilename(mod.extraZipFile.originalName);
   }
   const ext = getModPackageExtension(mod);
   if (ext && mod.downloadUrl) {
@@ -174,7 +160,7 @@ export function getModDownloadFilename(
 
 export function deriveModTitleFromZipName(filename: string): string {
   const base = (filename.split(/[\\/]/).pop() || '')
-    .replace(/\.(zip|apk|xapk|lua)$/i, '')
+    .replace(/\.(zip|apk|lua)$/i, '')
     .replace(/[-_]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -421,8 +407,7 @@ export function sanitizeZipFilename(rawName: string): string {
   const base = normalizePackageFilename(rawName.split(/[\\/]/).pop() || 'package.zip');
   const lower = base.toLowerCase();
   let ext = '.zip';
-  if (lower.endsWith('.xapk')) ext = '.xapk';
-  else if (lower.endsWith('.apk')) ext = '.apk';
+  if (lower.endsWith('.apk')) ext = '.apk';
   else if (lower.endsWith('.lua')) ext = '.lua';
 
   const escapedExt = ext.replace('.', '\\.');
@@ -551,7 +536,7 @@ export function validateModInput(input: ModValidationInput): { ok: boolean; erro
   if (!input.category || !input.category.trim()) return { ok: false, error: 'Category is required.' };
   if (!input.desc || !input.desc.trim()) return { ok: false, error: 'Description is required.' };
   if (!isValidDownloadTarget(input.downloadUrl || '', Boolean(input.hasZipFile))) {
-    return { ok: false, error: 'Provide a valid .zip, .apk, .xapk, or .lua upload or an http(s) download URL.' };
+    return { ok: false, error: 'Provide a valid .zip, .apk, or .lua upload or an http(s) download URL.' };
   }
   if (input.youtubeUrl && input.youtubeUrl.trim() !== '' && !getYouTubeId(input.youtubeUrl.trim())) {
     return { ok: false, error: 'YouTube link must be a valid youtube.com or youtu.be URL.' };

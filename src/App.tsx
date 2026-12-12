@@ -62,7 +62,7 @@ import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { ModCard } from './components/ModCard';
 import { ModDetailModal } from './components/ModDetailModal';
-import { DownloadConfirmModal } from './components/DownloadConfirmModal';
+import { DownloadConfirmModal, type DownloadChoice } from './components/DownloadConfirmModal';
 import { CommunityModal } from './components/CommunityModal';
 import { SafeModsModal } from './components/SafeModsModal';
 import { RealOnlineTerminal } from './components/RealOnlineTerminal';
@@ -312,7 +312,7 @@ export default function App() {
 
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [formatFilter, setFormatFilter] = useState<'all' | '.zip' | '.apk' | '.xapk' | '.lua'>('all');
+  const [formatFilter, setFormatFilter] = useState<'all' | '.zip' | '.apk' | '.lua'>('all');
   const [sortBy, setSortBy] = useState<'newest' | 'downloads' | 'ratings'>('newest');
   const [selectedMod, setSelectedMod] = useState<ModItem | null>(null);
   const [pendingDownloadMod, setPendingDownloadMod] = useState<ModItem | null>(null);
@@ -789,7 +789,8 @@ export default function App() {
     }
     const { all } = getModPackages(mod);
     const isFilePackage = all.length > 0;
-    if (!isFilePackage && !isSafeHttpUrl(mod.downloadUrl)) {
+    const hasMediafire = Boolean(mod.mediafireUrl && isSafeHttpUrl(mod.mediafireUrl));
+    if (!isFilePackage && !hasMediafire && !isSafeHttpUrl(mod.downloadUrl)) {
       addToast('error', 'No valid package or download link is attached.');
       return;
     }
@@ -797,7 +798,11 @@ export default function App() {
     setPendingDownloadMod(mod);
   }
 
-  async function handleDownload(mod: ModItem, preferredFormat?: PackageExtension | null) {
+  async function handleDownload(
+    mod: ModItem,
+    preferredFormat?: PackageExtension | null,
+    preferredSource: DownloadChoice = 'package'
+  ) {
     if (mod.disableDownload) {
       addToast('error', `Download for "${mod.title}" has been disabled.`);
       return;
@@ -809,22 +814,33 @@ export default function App() {
 
     revokeActiveDownloadBlobUrl();
 
-    const { all, primary, extra } = getModPackages(mod);
+    const mediafireTarget =
+      mod.mediafireUrl && isSafeHttpUrl(mod.mediafireUrl)
+        ? mod.mediafireUrl.trim()
+        : isSafeHttpUrl(mod.downloadUrl)
+        ? mod.downloadUrl.trim()
+        : '';
+
+    const { all, primary } = getModPackages(mod);
     const selectedPkg =
-      (preferredFormat
-        ? all.find((p) => getPackageExtension(p.originalName) === preferredFormat)
-        : null) ||
-      primary ||
-      extra;
+      preferredSource === 'mediafire'
+        ? null
+        : (preferredFormat
+            ? all.find((p) => getPackageExtension(p.originalName) === preferredFormat)
+            : null) || primary;
     const isFilePackage = Boolean(selectedPkg);
     const targetFilename = sanitizeZipFilename(selectedPkg?.originalName || `${mod.title}.zip`);
 
-    if (!isFilePackage && !isSafeHttpUrl(mod.downloadUrl)) {
+    if (preferredSource === 'mediafire' && !mediafireTarget) {
+      addToast('error', 'MediaFire link is not available for this mod.');
+      return;
+    }
+    if (!isFilePackage && !mediafireTarget) {
       addToast('error', 'No valid package or download link is attached.');
       return;
     }
 
-    const isLocalPackage = isLocalOfflinePackage(selectedPkg?.storedName);
+    const isLocalPackage = isFilePackage && isLocalOfflinePackage(selectedPkg?.storedName);
     const alreadyDownloadedOffline = hasOfflineModAction('download', mod.id, deviceId);
 
     try {
@@ -854,7 +870,24 @@ export default function App() {
           .catch(() => {});
       }
 
-      if (isFilePackage && selectedPkg) {
+      if (preferredSource === 'mediafire' || !isFilePackage) {
+        const a = document.createElement('a');
+        a.href = ensureHttpsUrl(mediafireTarget);
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        addToast(
+          'download',
+          preferredSource === 'mediafire' || Boolean(mod.mediafireUrl)
+            ? 'Opening MediaFire link...'
+            : 'Opening download link...'
+        );
+        return;
+      }
+
+      if (selectedPkg) {
         if (isLocalPackage) {
           const localBlob = await loadLocalPackageBlob(selectedPkg.storedName);
           if (!localBlob) {
@@ -864,9 +897,7 @@ export default function App() {
           const targetExt = getPackageExtension(targetFilename);
           const expectedMime = getPackageMimeType(targetExt);
           const needsBinaryMimeFix =
-            targetExt === '.xapk'
-              ? localBlob.type !== expectedMime
-              : targetExt !== '.lua' && (!localBlob.type || localBlob.type.startsWith('text/'));
+            targetExt !== '.lua' && (!localBlob.type || localBlob.type.startsWith('text/'));
           const safeBlob = needsBinaryMimeFix
             ? localBlob.slice(0, localBlob.size, expectedMime)
             : localBlob;
@@ -885,17 +916,7 @@ export default function App() {
           preferredFormat || getPackageExtension(selectedPkg.originalName)
         );
         addToast('download', `Downloading ${targetFilename}...`);
-        return;
       }
-
-      const a = document.createElement('a');
-      a.href = ensureHttpsUrl(mod.downloadUrl);
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      addToast('download', 'Opening download link...');
     } catch {
       addToast('error', 'Error starting download.');
     }
@@ -919,9 +940,7 @@ export default function App() {
       modTitle: targetMod?.title || 'Mod',
       userName,
       deviceId,
-      isLocalMod:
-        isLocalOfflinePackage(targetMod?.zipFile?.storedName) ||
-        isLocalOfflinePackage(targetMod?.extraZipFile?.storedName),
+      isLocalMod: isLocalOfflinePackage(targetMod?.zipFile?.storedName),
     });
     if (res.ok && res.counted) {
       applyStatIncrement(id, 'love');
@@ -952,9 +971,7 @@ export default function App() {
       modTitle: targetMod?.title || 'Mod',
       userName,
       deviceId,
-      isLocalMod:
-        isLocalOfflinePackage(targetMod?.zipFile?.storedName) ||
-        isLocalOfflinePackage(targetMod?.extraZipFile?.storedName),
+      isLocalMod: isLocalOfflinePackage(targetMod?.zipFile?.storedName),
     });
     if (res.ok && res.counted) {
       applyStatIncrement(id, 'rating');
@@ -997,7 +1014,7 @@ export default function App() {
           mod.author,
           mod.desc,
           mod.zipFile?.originalName || '',
-          mod.extraZipFile?.originalName || '',
+          mod.mediafireUrl || '',
         ]
           .join(' ')
           .toLowerCase();
@@ -1275,7 +1292,7 @@ export default function App() {
             title={settings?.loaderTitle || 'Welcome to LMOD-FREE'}
             subtitle={
               settings?.loaderSubtitle ||
-              'Your DarkRed Terminal destination for verified .zip, .apk, .xapk & .lua game mods'
+              'Your DarkRed Terminal destination for verified .zip, .apk & .lua game mods'
             }
             image={settings?.loaderImage}
             onSkip={() => setShowLoader(false)}
@@ -1301,7 +1318,7 @@ export default function App() {
               heroTitle={settings?.heroTitle || 'Download The Best Game Mods Instantly'}
               heroSubtitle={
                 settings?.heroSubtitle ||
-                'Discover, download, and manage verified .zip, .apk, .xapk & .lua game mod packages.'
+                'Discover, download, and manage verified .zip, .apk & .lua game mod packages.'
               }
               modsCount={mods.length}
               downloadsCount={stats.global_downloads}
@@ -1412,7 +1429,7 @@ export default function App() {
                     aria-label="Filter by package format"
                     className="flex h-10 items-center rounded-lg border border-[var(--border)] bg-[var(--card-bg)] p-1"
                   >
-                    {(['all', '.zip', '.apk', '.xapk', '.lua'] as const).map((fmt) => {
+                    {(['all', '.zip', '.apk', '.lua'] as const).map((fmt) => {
                       const active = formatFilter === fmt;
                       return (
                         <button
@@ -1553,9 +1570,9 @@ export default function App() {
           <DownloadConfirmModal
             mod={pendingDownloadMod}
             onCancel={() => setPendingDownloadMod(null)}
-            onConfirm={(mod, selectedFormat) => {
+            onConfirm={(mod, selectedFormat, selectedSource) => {
               setPendingDownloadMod(null);
-              void handleDownload(mod, selectedFormat);
+              void handleDownload(mod, selectedFormat, selectedSource);
             }}
           />
 
@@ -1569,7 +1586,7 @@ export default function App() {
             open={safetyOpen}
             safePromise={
               settings?.safePromise ||
-              'Every mod and .zip / .apk / .xapk / .lua package on LMOD-FREE is checked before going online.'
+              'Every mod and .zip / .apk / .lua package on LMOD-FREE is checked before going online.'
             }
             safeRules={
               settings?.safeRules ||
