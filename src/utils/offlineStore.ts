@@ -595,11 +595,8 @@ export function recordOfflineModAction(
   const store = getOfflineStatsSnapshot();
   const key = String(modId);
   const effectiveDevice = deviceKey.trim() || 'local-device';
-  const counted = recordUniqueDeviceModAction(store.ledger, actionType, effectiveDevice, key);
-
-  if (!counted) {
-    return { counted: false, snapshot: store };
-  }
+  // Record device interaction marker for UI highlight while continuously summing every action
+  recordUniqueDeviceModAction(store.ledger, actionType, effectiveDevice, key);
 
   if (!store.mods[key]) {
     store.mods[key] = { downloads: 0, loves: 0, ratings: 0 };

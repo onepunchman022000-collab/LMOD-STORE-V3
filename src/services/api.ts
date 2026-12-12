@@ -164,6 +164,13 @@ export async function fetchStats(options?: {
   }
 }
 
+export interface ModStatActionCounts {
+  global_downloads: number;
+  global_loves: number;
+  global_ratings: number;
+  mod: { downloads: number; loves: number; ratings: number };
+}
+
 export async function recordModStatActionApi(params: {
   actionType: 'download' | 'love' | 'rating';
   modId: number;
@@ -171,7 +178,14 @@ export async function recordModStatActionApi(params: {
   userName: string;
   deviceId: string;
   isLocalMod?: boolean;
-}): Promise<{ ok: boolean; counted: boolean; offline?: boolean; error?: string }> {
+}): Promise<{
+  ok: boolean;
+  counted: boolean;
+  offline?: boolean;
+  persistedToDb?: boolean;
+  counts?: ModStatActionCounts;
+  error?: string;
+}> {
   const { actionType, modId, modTitle, userName, deviceId, isLocalMod } = params;
   const isOfflineEnv = typeof navigator !== 'undefined' && navigator.onLine === false;
 
@@ -196,12 +210,20 @@ export async function recordModStatActionApi(params: {
     const data = (await res.json().catch(() => ({}))) as {
       ok?: boolean;
       counted?: boolean;
+      persistedToDb?: boolean;
+      counts?: ModStatActionCounts;
       error?: string;
     };
     if (!res.ok) {
       return { ok: false, counted: false, error: data.error || 'Action failed' };
     }
-    return { ok: true, counted: Boolean(data.counted), offline: false };
+    return {
+      ok: true,
+      counted: Boolean(data.counted),
+      offline: false,
+      persistedToDb: Boolean(data.persistedToDb),
+      counts: data.counts,
+    };
   } catch {
     const { counted } = recordOfflineModAction(actionType, modId, modTitle, deviceId, userName);
     return { ok: true, counted, offline: true };

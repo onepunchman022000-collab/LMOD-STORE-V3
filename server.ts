@@ -19,27 +19,32 @@ import type {
 } from './src/types/mod.ts';
 import {
   MAX_ZIP_UPLOAD_BYTES,
+  addPendingStatDelta,
+  applyPendingStatDeltasToStats,
   buildZipArchive,
   createEmptyDeviceLedger,
+  createEmptyPendingStatDeltas,
   ensureDeviceLedger,
   findZipEocd,
   formatFileSize,
   getPackageExtension,
   getPackageMimeType,
+  hasPendingStatDeltas,
   isSafeHttpUrl,
   isZipMagicBytes,
   normalizeExternalDownloadUrl,
+  normalizeModStatsEntry,
+  normalizeModStatsMap,
   normalizeMongoConnectionUri,
   normalizePackageFilename,
   parseCentralDirectoryEntries,
-  recordUniqueDeviceModAction,
   recordUniqueDeviceVisit,
   sanitizeZipFilename,
   stripMongoUriQueryPositions,
   validateModInput,
   isOwnerDevice,
 } from './src/utils/modUtils.ts';
-import type { ZipBuildEntry } from './src/utils/modUtils.ts';
+import type { PendingStatDeltas, ZipBuildEntry } from './src/utils/modUtils.ts';
 
 function resolveServerPort(): number {
   const portArgIdx = process.argv.findIndex((arg) => arg === '--port' || arg === '-p');
@@ -168,9 +173,11 @@ let mongoFlushPromise: Promise<void> | null = null;
 let mongoRetryTimer: NodeJS.Timeout | null = null;
 let mongoRetryDelayMs = 3000;
 let dirtyState = false;
+let dirtyStatsOverwrite = false;
 let dirtyMods = false;
 let dirtyUsers = false;
 let localMutationsBeforeDb = 0;
+let pendingStatDeltas: PendingStatDeltas = createEmptyPendingStatDeltas();
 let credentialsCache: CredentialsFile = {};
 
 function createInitialDatabase(): DatabaseSchema {
@@ -297,7 +304,11 @@ function normalizeDatabase(raw: DatabaseSchema): DatabaseSchema {
     });
   }
   if (!Array.isArray(raw.stats.logs)) raw.stats.logs = [];
-  if (!raw.stats.mods || typeof raw.stats.mods !== 'object') raw.stats.mods = {};
+  raw.stats.visits = Math.max(0, Math.floor(Number(raw.stats.visits) || 0));
+  raw.stats.global_downloads = Math.max(0, Math.floor(Number(raw.stats.global_downloads) || 0));
+  raw.stats.global_loves = Math.max(0, Math.floor(Number(raw.stats.global_loves) || 0));
+  raw.stats.global_ratings = Math.max(0, Math.floor(Number(raw.stats.global_ratings) || 0));
+  raw.stats.mods = normalizeModStatsMap(raw.stats.mods);
   return raw;
 }
 
@@ -341,25 +352,14 @@ function buildCompactStatePayload(snapshot: DatabaseSchema): MongoGlobalStateDoc
 
 function mergeMemoryMutationsIntoRemoteDb(
   remoteSnap: DatabaseSchema,
-  memSnap: DatabaseSchema
+  memSnap: DatabaseSchema,
+  statDeltas: PendingStatDeltas = pendingStatDeltas
 ): DatabaseSchema {
   const remoteModIds = new Set(remoteSnap.mods.map((m) => m.id));
   const extraMemMods = memSnap.mods.filter((m) => !remoteModIds.has(m.id));
   const mergedMods = [...extraMemMods, ...remoteSnap.mods];
 
-  const mergedStatsMods: StatsData['mods'] = { ...remoteSnap.stats.mods };
-  for (const [id, entry] of Object.entries(memSnap.stats.mods || {})) {
-    const prev = mergedStatsMods[id];
-    if (!prev) {
-      mergedStatsMods[id] = entry;
-    } else {
-      mergedStatsMods[id] = {
-        downloads: Math.max(prev.downloads || 0, entry.downloads || 0),
-        loves: Math.max(prev.loves || 0, entry.loves || 0),
-        ratings: Math.max(prev.ratings || 0, entry.ratings || 0),
-      };
-    }
-  }
+  const statsWithDeltas = applyPendingStatDeltasToStats(remoteSnap.stats, statDeltas);
 
   const remoteLedger = ensureDeviceLedger(remoteSnap.stats.deviceLedger);
   const memLedger = ensureDeviceLedger(memSnap.stats.deviceLedger);
@@ -394,13 +394,16 @@ function mergeMemoryMutationsIntoRemoteDb(
     stats: {
       visits: Math.max(remoteSnap.stats.visits || 0, memSnap.stats.visits || 0),
       global_downloads: Math.max(
-        remoteSnap.stats.global_downloads || 0,
-        memSnap.stats.global_downloads || 0
+        statsWithDeltas.global_downloads,
+        remoteSnap.stats.global_downloads || 0
       ),
-      global_loves: Math.max(remoteSnap.stats.global_loves || 0, memSnap.stats.global_loves || 0),
+      global_loves: Math.max(
+        statsWithDeltas.global_loves,
+        remoteSnap.stats.global_loves || 0
+      ),
       global_ratings: Math.max(
-        remoteSnap.stats.global_ratings || 0,
-        memSnap.stats.global_ratings || 0
+        statsWithDeltas.global_ratings,
+        remoteSnap.stats.global_ratings || 0
       ),
       total_users: mergedUsers.length,
       resetEpoch: Math.max(remoteSnap.stats.resetEpoch || 1, memSnap.stats.resetEpoch || 1),
@@ -416,7 +419,7 @@ function mergeMemoryMutationsIntoRemoteDb(
         remoteSnap.stats.lovesRatingsResetEpoch || 1,
         memSnap.stats.lovesRatingsResetEpoch || 1
       ),
-      mods: mergedStatsMods,
+      mods: statsWithDeltas.mods,
       logs: [...memSnap.stats.logs, ...remoteSnap.stats.logs].slice(0, 60),
       deviceLedger: {
         visitedDevices: mergedVisited,
@@ -592,18 +595,35 @@ async function initMongoDbIfConfigured(): Promise<boolean> {
 
         if (!hasMeaningfulData(remoteSnap) && hasMeaningfulData(db)) {
           dirtyState = true;
+          dirtyStatsOverwrite = true;
           dirtyMods = true;
           dirtyUsers = true;
-        } else if (localMutationsBeforeDb > 0 || hasMeaningfulData(db)) {
-          db = mergeMemoryMutationsIntoRemoteDb(remoteSnap, db);
+        } else if (
+          hasPendingStatDeltas(pendingStatDeltas) ||
+          localMutationsBeforeDb > 0 ||
+          hasMeaningfulData(db)
+        ) {
+          db = mergeMemoryMutationsIntoRemoteDb(remoteSnap, db, pendingStatDeltas);
           dirtyState = true;
+          if (hasPendingStatDeltas(pendingStatDeltas)) {
+            dirtyStatsOverwrite = true;
+          }
           dirtyMods = true;
           dirtyUsers = true;
         } else {
           db = remoteSnap;
         }
+
+        if (
+          stateDoc?.data &&
+          (!stateDoc.data.stats?.mods || typeof stateDoc.data.stats.mods !== 'object')
+        ) {
+          dirtyState = true;
+          dirtyStatsOverwrite = true;
+        }
       } else if (hasMeaningfulData(db)) {
         dirtyState = true;
+        dirtyStatsOverwrite = true;
         dirtyMods = true;
         dirtyUsers = true;
       }
@@ -623,6 +643,7 @@ async function initMongoDbIfConfigured(): Promise<boolean> {
       lastDbError = null;
       lastDbSyncAt = Date.now();
       localMutationsBeforeDb = 0;
+      pendingStatDeltas = createEmptyPendingStatDeltas();
 
       await syncCredentialsWithMongoDb().catch((err) => {
         console.warn(
@@ -702,25 +723,57 @@ async function flushMongoWrites(): Promise<void> {
       }
 
       const syncState = dirtyState;
+      const syncStatsOverwrite = dirtyStatsOverwrite;
       const syncMods = dirtyMods;
       const syncUsers = dirtyUsers;
       dirtyState = false;
+      dirtyStatsOverwrite = false;
       dirtyMods = false;
       dirtyUsers = false;
 
       try {
         if (syncState && mongoStateColl) {
-          await mongoStateColl.updateOne(
-            { _id: 'global' },
-            {
-              $set: {
-                schemaVersion: 2,
-                updatedAt: Date.now(),
-                data: buildCompactStatePayload(db),
+          const compactPayload = buildCompactStatePayload(db);
+          if (syncStatsOverwrite) {
+            await mongoStateColl.updateOne(
+              { _id: 'global' },
+              {
+                $set: {
+                  schemaVersion: 2,
+                  updatedAt: Date.now(),
+                  data: compactPayload,
+                },
               },
-            },
-            { upsert: true }
-          );
+              { upsert: true }
+            );
+          } else {
+            await mongoStateColl.updateOne(
+              { _id: 'global' },
+              {
+                $set: {
+                  schemaVersion: 2,
+                  updatedAt: Date.now(),
+                  'data.settings': compactPayload.settings,
+                  'data.stats.visits': compactPayload.stats.visits,
+                  'data.stats.total_users': compactPayload.stats.total_users,
+                  'data.stats.resetEpoch': compactPayload.stats.resetEpoch ?? 1,
+                  'data.stats.visitsResetEpoch': compactPayload.stats.visitsResetEpoch ?? 1,
+                  'data.stats.downloadsResetEpoch': compactPayload.stats.downloadsResetEpoch ?? 1,
+                  'data.stats.lovesRatingsResetEpoch':
+                    compactPayload.stats.lovesRatingsResetEpoch ?? 1,
+                  'data.stats.logs': compactPayload.stats.logs,
+                  'data.stats.deviceLedger': compactPayload.stats.deviceLedger,
+                },
+                $setOnInsert: {
+                  'data.stats.global_downloads': compactPayload.stats.global_downloads,
+                  'data.stats.global_loves': compactPayload.stats.global_loves,
+                  'data.stats.global_ratings': compactPayload.stats.global_ratings,
+                  'data.stats.mods': compactPayload.stats.mods,
+                },
+              },
+              { upsert: true }
+            );
+          }
         }
 
         if (syncMods && mongoModsColl) {
@@ -773,6 +826,7 @@ async function flushMongoWrites(): Promise<void> {
         lastDbError = msg;
         console.error('MONGODB_URL sync error (will retry):', msg);
         if (syncState) dirtyState = true;
+        if (syncStatsOverwrite) dirtyStatsOverwrite = true;
         if (syncMods) dirtyMods = true;
         if (syncUsers) dirtyUsers = true;
         dbBackend = 'memory';
@@ -788,7 +842,9 @@ async function flushMongoWrites(): Promise<void> {
   return mongoFlushPromise;
 }
 
-function saveDb(scopes: { state?: boolean; mods?: boolean; users?: boolean } = {}) {
+function saveDb(
+  scopes: { state?: boolean; mods?: boolean; users?: boolean; statsOverwrite?: boolean } = {}
+) {
   const markAll =
     scopes.state === undefined && scopes.mods === undefined && scopes.users === undefined;
   db.users = capUsersForStorage(db.users);
@@ -800,6 +856,7 @@ function saveDb(scopes: { state?: boolean; mods?: boolean; users?: boolean } = {
   db.stats.deviceLedger = ledger;
 
   if (markAll || scopes.state) dirtyState = true;
+  if (scopes.statsOverwrite) dirtyStatsOverwrite = true;
   if (markAll || scopes.mods) dirtyMods = true;
   if (markAll || scopes.users) dirtyUsers = true;
 
@@ -2898,7 +2955,8 @@ async function startServer() {
     });
 
     pushLog('upload', `Owner restored store backup (${db.mods.length} mods)`);
-    saveDb();
+    pendingStatDeltas = createEmptyPendingStatDeltas();
+    saveDb({ state: true, mods: true, users: true, statsOverwrite: true });
     if (dbBackend === 'mongodb') {
       await flushMongoWrites();
     }
@@ -3231,7 +3289,7 @@ async function startServer() {
       visitsResetEpoch: db.stats.visitsResetEpoch ?? 1,
       downloadsResetEpoch: db.stats.downloadsResetEpoch ?? 1,
       lovesRatingsResetEpoch: db.stats.lovesRatingsResetEpoch ?? 1,
-      mods: db.stats.mods,
+      mods: normalizeModStatsMap(db.stats.mods),
       logs: db.stats.logs,
     });
   });
@@ -3247,7 +3305,7 @@ async function startServer() {
       const userName =
         typeof req.body?.userName === 'string' ? req.body.userName.slice(0, 40) : 'Guest';
       pushLog('visit', `${userName} visited LMOD-FREE`);
-      saveDb();
+      saveDb({ state: true });
     }
     res.json({ ok: true, counted });
   });
@@ -3258,29 +3316,36 @@ async function startServer() {
       typeof req.body?.userName === 'string' ? req.body.userName.slice(0, 40) : 'Guest';
     if (type === 'register') {
       pushLog('register', `${userName} connected`);
-      saveDb();
+      saveDb({ state: true });
     }
     res.json({ ok: true });
   });
 
-  app.post('/api/stats/action/:type/:id', (req, res) => {
-    const actionType = req.params.type;
-    const modId = String(req.params.id);
-    const mod = db.mods.find((m) => String(m.id) === modId);
+  app.post('/api/stats/action/:type/:id', async (req, res) => {
+    const rawType = req.params.type;
+    if (rawType !== 'download' && rawType !== 'love' && rawType !== 'rating') {
+      res.status(400).json({ error: 'Unsupported action type.' });
+      return;
+    }
+    const actionType: 'download' | 'love' | 'rating' = rawType;
+
+    const rawModId = String(req.params.id ?? '').trim();
+    if (!/^\d+$/.test(rawModId)) {
+      res.status(400).json({ error: 'Invalid mod ID.' });
+      return;
+    }
+    const numericModId = Number(rawModId);
+    if (!Number.isSafeInteger(numericModId) || numericModId <= 0) {
+      res.status(400).json({ error: 'Invalid mod ID.' });
+      return;
+    }
+
+    const modIdx = await findOrLoadModIndex(numericModId);
+    const mod = modIdx !== -1 ? db.mods[modIdx] : undefined;
     if (!mod) {
       res.status(404).json({ error: 'Mod not found.' });
       return;
     }
-
-    if (!db.stats.mods[modId]) {
-      db.stats.mods[modId] = { downloads: 0, loves: 0, ratings: 0 };
-    }
-
-    const userName =
-      typeof req.body?.userName === 'string' ? req.body.userName.slice(0, 40) : 'Guest';
-    const deviceKey = resolveClientDeviceKey(req);
-    const ledger = ensureDeviceLedger(db.stats.deviceLedger);
-    db.stats.deviceLedger = ledger;
 
     if (actionType === 'download') {
       if (!db.settings.downloadsEnabled) {
@@ -3291,51 +3356,121 @@ async function startServer() {
         res.status(403).json({ error: `Download for "${mod.title}" has been disabled.` });
         return;
       }
-      const counted = recordUniqueDeviceModAction(ledger, 'download', deviceKey, modId);
-      if (counted) {
-        db.stats.global_downloads += 1;
-        db.stats.mods[modId].downloads += 1;
-        pushLog('download', `${userName} downloaded "${mod.title}"`);
-        saveDb();
-      }
-      res.json({ ok: true, counted });
-      return;
     }
 
-    if (actionType === 'love') {
-      const counted = recordUniqueDeviceModAction(ledger, 'love', deviceKey, modId);
-      if (counted) {
-        db.stats.global_loves += 1;
-        db.stats.mods[modId].loves += 1;
-        pushLog('love', `${userName} loved "${mod.title}"`);
-        saveDb();
+    const modKey = String(numericModId);
+    const currentEntry = normalizeModStatsEntry(db.stats.mods[modKey]);
+    const userName =
+      typeof req.body?.userName === 'string' ? req.body.userName.slice(0, 40) : 'Guest';
+
+    if (actionType === 'download') {
+      db.stats.global_downloads += 1;
+      currentEntry.downloads += 1;
+      pushLog('download', `${userName} downloaded "${mod.title}"`);
+    } else if (actionType === 'love') {
+      db.stats.global_loves += 1;
+      currentEntry.loves += 1;
+      pushLog('love', `${userName} loved "${mod.title}"`);
+    } else {
+      db.stats.global_ratings += 1;
+      currentEntry.ratings += 1;
+      pushLog('rating', `${userName} rated "${mod.title}"`);
+    }
+    db.stats.mods[modKey] = currentEntry;
+
+    let persistedToDb = false;
+    if (dbBackend === 'mongodb' && mongoStateColl) {
+      const globalField =
+        actionType === 'download'
+          ? 'global_downloads'
+          : actionType === 'love'
+          ? 'global_loves'
+          : 'global_ratings';
+      const modField =
+        actionType === 'download' ? 'downloads' : actionType === 'love' ? 'loves' : 'ratings';
+      try {
+        const updatedDoc = await mongoStateColl.findOneAndUpdate(
+          { _id: 'global' },
+          {
+            $inc: {
+              [`data.stats.${globalField}`]: 1,
+              [`data.stats.mods.${modKey}.${modField}`]: 1,
+            },
+            $set: {
+              schemaVersion: 2,
+              updatedAt: Date.now(),
+              'data.stats.logs': db.stats.logs.slice(0, 60),
+            },
+            $setOnInsert: {
+              'data.settings': db.settings,
+              'data.stats.visits': db.stats.visits,
+              'data.stats.total_users': db.users.length,
+              'data.stats.resetEpoch': db.stats.resetEpoch ?? 1,
+              'data.stats.visitsResetEpoch': db.stats.visitsResetEpoch ?? 1,
+              'data.stats.downloadsResetEpoch': db.stats.downloadsResetEpoch ?? 1,
+              'data.stats.lovesRatingsResetEpoch': db.stats.lovesRatingsResetEpoch ?? 1,
+              'data.stats.deviceLedger': ensureDeviceLedger(db.stats.deviceLedger),
+            },
+          },
+          { upsert: true, returnDocument: 'after' }
+        );
+
+        const remoteStats = updatedDoc?.data?.stats;
+        if (remoteStats) {
+          db.stats.global_downloads = Math.max(
+            db.stats.global_downloads,
+            Number(remoteStats.global_downloads) || 0
+          );
+          db.stats.global_loves = Math.max(
+            db.stats.global_loves,
+            Number(remoteStats.global_loves) || 0
+          );
+          db.stats.global_ratings = Math.max(
+            db.stats.global_ratings,
+            Number(remoteStats.global_ratings) || 0
+          );
+          const remoteModEntry = normalizeModStatsEntry(remoteStats.mods?.[modKey]);
+          const localModEntry = normalizeModStatsEntry(db.stats.mods[modKey]);
+          db.stats.mods[modKey] = {
+            downloads: Math.max(localModEntry.downloads, remoteModEntry.downloads),
+            loves: Math.max(localModEntry.loves, remoteModEntry.loves),
+            ratings: Math.max(localModEntry.ratings, remoteModEntry.ratings),
+          };
+        }
+
+        persistedToDb = true;
+        lastDbSyncAt = Date.now();
+        lastDbError = null;
+      } catch (err) {
+        addPendingStatDelta(pendingStatDeltas, actionType, modKey);
+        lastDbError = sanitizeDbErrorMessage(err instanceof Error ? err.message : String(err));
+        saveDb({ state: true });
       }
-      res.json({ ok: true, counted });
-      return;
+    } else {
+      addPendingStatDelta(pendingStatDeltas, actionType, modKey);
+      saveDb({ state: true });
     }
 
-    if (actionType === 'rating') {
-      const counted = recordUniqueDeviceModAction(ledger, 'rating', deviceKey, modId);
-      if (counted) {
-        db.stats.global_ratings += 1;
-        db.stats.mods[modId].ratings += 1;
-        pushLog('rating', `${userName} rated "${mod.title}"`);
-        saveDb();
-      }
-      res.json({ ok: true, counted });
-      return;
-    }
-
-    res.status(400).json({ error: 'Unsupported action type.' });
+    res.json({
+      ok: true,
+      counted: true,
+      persistedToDb,
+      counts: {
+        global_downloads: db.stats.global_downloads,
+        global_loves: db.stats.global_loves,
+        global_ratings: db.stats.global_ratings,
+        mod: normalizeModStatsEntry(db.stats.mods[modKey]),
+      },
+    });
   });
 
   app.post('/api/stats/logs/clear', requireAdmin, (_req, res) => {
     db.stats.logs = [];
-    saveDb();
+    saveDb({ state: true });
     res.json({ ok: true });
   });
 
-  app.post('/api/stats/reset/all', requireOwner, (_req, res) => {
+  app.post('/api/stats/reset/all', requireOwner, async (_req, res) => {
     const removedZips = db.mods
       .flatMap((m) => [m.zipFile?.storedName, m.extraZipFile?.storedName])
       .filter((n): n is string => Boolean(n));
@@ -3346,6 +3481,7 @@ async function startServer() {
     db.stats.global_ratings = 0;
     db.stats.mods = {};
     db.stats.logs = [];
+    pendingStatDeltas = createEmptyPendingStatDeltas();
     const nextResetEpoch = Math.max((db.stats.resetEpoch ?? 1) + 1, Date.now());
     db.stats.deviceLedger = createEmptyDeviceLedger();
     db.stats.resetEpoch = nextResetEpoch;
@@ -3355,11 +3491,14 @@ async function startServer() {
     for (const storedName of removedZips) {
       cleanupUnreferencedZip(storedName);
     }
-    saveDb();
+    saveDb({ state: true, mods: true, statsOverwrite: true });
+    if (dbBackend === 'mongodb') {
+      await flushMongoWrites();
+    }
     res.json({ ok: true, resetEpoch: nextResetEpoch });
   });
 
-  app.post('/api/stats/reset/:field', requireOwner, (req, res) => {
+  app.post('/api/stats/reset/:field', requireOwner, async (req, res) => {
     const field = req.params.field;
     const allowed = [
       'visits',
@@ -3385,13 +3524,19 @@ async function startServer() {
     } else if (field === 'global_downloads') {
       db.stats.global_downloads = 0;
       ledger.downloadedByDevice = {};
+      pendingStatDeltas.downloads = 0;
       db.stats.downloadsResetEpoch = Math.max((db.stats.downloadsResetEpoch ?? 1) + 1, Date.now());
       for (const k of Object.keys(db.stats.mods)) {
         db.stats.mods[k].downloads = 0;
       }
+      for (const k of Object.keys(pendingStatDeltas.mods)) {
+        pendingStatDeltas.mods[k].downloads = 0;
+      }
     } else if (field === 'global_loves_ratings') {
       db.stats.global_loves = 0;
       db.stats.global_ratings = 0;
+      pendingStatDeltas.loves = 0;
+      pendingStatDeltas.ratings = 0;
       ledger.lovedByDevice = {};
       ledger.ratedByDevice = {};
       db.stats.lovesRatingsResetEpoch = Math.max(
@@ -3402,18 +3547,26 @@ async function startServer() {
         db.stats.mods[k].loves = 0;
         db.stats.mods[k].ratings = 0;
       }
+      for (const k of Object.keys(pendingStatDeltas.mods)) {
+        pendingStatDeltas.mods[k].loves = 0;
+        pendingStatDeltas.mods[k].ratings = 0;
+      }
     } else if (field === 'mods') {
       const removedZips = db.mods
         .flatMap((m) => [m.zipFile?.storedName, m.extraZipFile?.storedName])
         .filter((n): n is string => Boolean(n));
       db.mods = [];
       db.stats.mods = {};
+      pendingStatDeltas.mods = {};
       for (const storedName of removedZips) {
         cleanupUnreferencedZip(storedName);
       }
     }
 
-    saveDb();
+    saveDb({ state: true, mods: field === 'mods', statsOverwrite: true });
+    if (dbBackend === 'mongodb') {
+      await flushMongoWrites();
+    }
     res.json({
       ok: true,
       resetEpoch: db.stats.resetEpoch ?? 1,

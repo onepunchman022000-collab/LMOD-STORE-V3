@@ -324,6 +324,7 @@ export default function App() {
   const userRecordIdRef = useRef<string>('');
   const downloadBlobUrlRef = useRef<string | null>(null);
   const warmedModsRef = useRef<Set<number>>(new Set());
+  const inFlightStatActionsRef = useRef<number>(0);
 
   const [lovedIds, setLovedIds] = useState<Record<number, boolean>>({});
   const [ratedIds, setRatedIds] = useState<Record<number, boolean>>({});
@@ -648,8 +649,10 @@ export default function App() {
       .catch(() => {});
 
     const syncTimer = window.setInterval(() => {
+      if (inFlightStatActionsRef.current > 0) return;
       fetchStats({ throwOnNetworkError: false })
         .then((fresh) => {
+          if (inFlightStatActionsRef.current > 0) return;
           syncResetEpoch(fresh);
           setStats(fresh);
         })
@@ -768,6 +771,80 @@ export default function App() {
     });
   }
 
+  function applyStatDecrementRollback(modId: number, actionType: 'download' | 'love' | 'rating') {
+    const key = String(modId);
+    setStats((prev) => {
+      const prevMod = prev.mods[key] || { downloads: 0, loves: 0, ratings: 0 };
+      return {
+        ...prev,
+        global_downloads: Math.max(0, prev.global_downloads - (actionType === 'download' ? 1 : 0)),
+        global_loves: Math.max(0, prev.global_loves - (actionType === 'love' ? 1 : 0)),
+        global_ratings: Math.max(0, prev.global_ratings - (actionType === 'rating' ? 1 : 0)),
+        mods: {
+          ...prev.mods,
+          [key]: {
+            downloads: Math.max(0, prevMod.downloads - (actionType === 'download' ? 1 : 0)),
+            loves: Math.max(0, prevMod.loves - (actionType === 'love' ? 1 : 0)),
+            ratings: Math.max(0, prevMod.ratings - (actionType === 'rating' ? 1 : 0)),
+          },
+        },
+      };
+    });
+  }
+
+  function syncStatsSafely(
+    modId: number,
+    serverCounts?: {
+      global_downloads: number;
+      global_loves: number;
+      global_ratings: number;
+      mod: { downloads: number; loves: number; ratings: number };
+    }
+  ) {
+    if (serverCounts) {
+      const key = String(modId);
+      setStats((prev) => {
+        const prevMod = prev.mods[key] || { downloads: 0, loves: 0, ratings: 0 };
+        const guardStale = inFlightStatActionsRef.current > 0;
+        return {
+          ...prev,
+          global_downloads: guardStale
+            ? Math.max(prev.global_downloads, serverCounts.global_downloads)
+            : serverCounts.global_downloads,
+          global_loves: guardStale
+            ? Math.max(prev.global_loves, serverCounts.global_loves)
+            : serverCounts.global_loves,
+          global_ratings: guardStale
+            ? Math.max(prev.global_ratings, serverCounts.global_ratings)
+            : serverCounts.global_ratings,
+          mods: {
+            ...prev.mods,
+            [key]: {
+              downloads: guardStale
+                ? Math.max(prevMod.downloads, serverCounts.mod.downloads)
+                : serverCounts.mod.downloads,
+              loves: guardStale
+                ? Math.max(prevMod.loves, serverCounts.mod.loves)
+                : serverCounts.mod.loves,
+              ratings: guardStale
+                ? Math.max(prevMod.ratings, serverCounts.mod.ratings)
+                : serverCounts.mod.ratings,
+            },
+          },
+        };
+      });
+    }
+    if (inFlightStatActionsRef.current === 0) {
+      void fetchStats({ throwOnNetworkError: false })
+        .then((freshStats) => {
+          if (inFlightStatActionsRef.current > 0) return;
+          syncResetEpoch(freshStats);
+          setStats(freshStats);
+        })
+        .catch(() => {});
+    }
+  }
+
   function warmModOnServer(mod: ModItem) {
     const { all } = getModPackages(mod);
     const hasServerPackage = all.some((pkg) => !isLocalOfflinePackage(pkg.storedName));
@@ -841,34 +918,32 @@ export default function App() {
     }
 
     const isLocalPackage = isFilePackage && isLocalOfflinePackage(selectedPkg?.storedName);
-    const alreadyDownloadedOffline = hasOfflineModAction('download', mod.id, deviceId);
 
     try {
-      // Track download stat asynchronously in parallel so transfer starts immediately
-      if (!alreadyDownloadedOffline) {
-        void recordModStatActionApi({
-          actionType: 'download',
-          modId: mod.id,
-          modTitle: mod.title,
-          userName,
-          deviceId,
-          isLocalMod: isLocalPackage,
+      // Continuously accumulate every download into MongoDB and update UI immediately
+      inFlightStatActionsRef.current += 1;
+      applyStatIncrement(mod.id, 'download');
+      void recordModStatActionApi({
+        actionType: 'download',
+        modId: mod.id,
+        modTitle: mod.title,
+        userName,
+        deviceId,
+        isLocalMod: isLocalPackage,
+      })
+        .then((res) => {
+          inFlightStatActionsRef.current = Math.max(0, inFlightStatActionsRef.current - 1);
+          if (!res.ok || !res.counted) {
+            applyStatDecrementRollback(mod.id, 'download');
+            if (res.error) addToast('error', res.error);
+            return;
+          }
+          syncStatsSafely(mod.id, res.offline ? undefined : res.counts);
         })
-          .then((res) => {
-            if (res.ok && res.counted) {
-              applyStatIncrement(mod.id, 'download');
-            }
-            if (res.ok) {
-              void fetchStats({ throwOnNetworkError: false })
-                .then((freshStats) => {
-                  syncResetEpoch(freshStats);
-                  setStats(freshStats);
-                })
-                .catch(() => {});
-            }
-          })
-          .catch(() => {});
-      }
+        .catch(() => {
+          inFlightStatActionsRef.current = Math.max(0, inFlightStatActionsRef.current - 1);
+          applyStatDecrementRollback(mod.id, 'download');
+        });
 
       if (preferredSource === 'mediafire' || !isFilePackage) {
         const a = document.createElement('a');
@@ -923,65 +998,71 @@ export default function App() {
   }
 
   async function handleLove(id: number) {
-    if (lovedIds[id] || hasOfflineModAction('love', id, deviceId)) {
-      localStorage.setItem(`gm_loved_${id}`, 'true');
-      setLovedIds((prev) => ({ ...prev, [id]: true }));
-      addToast('love', 'You already loved this mod!');
-      return;
-    }
     const targetMod = mods.find((m) => m.id === id);
-    localStorage.setItem(`gm_loved_${id}`, 'true');
+    try {
+      localStorage.setItem(`gm_loved_${id}`, 'true');
+    } catch {
+      // ignore storage errors
+    }
     setLovedIds((prev) => ({ ...prev, [id]: true }));
+    inFlightStatActionsRef.current += 1;
+    applyStatIncrement(id, 'love');
     addToast('love', 'Thanks for loves!');
 
-    const res = await recordModStatActionApi({
-      actionType: 'love',
-      modId: id,
-      modTitle: targetMod?.title || 'Mod',
-      userName,
-      deviceId,
-      isLocalMod: isLocalOfflinePackage(targetMod?.zipFile?.storedName),
-    });
-    if (res.ok && res.counted) {
-      applyStatIncrement(id, 'love');
+    try {
+      const res = await recordModStatActionApi({
+        actionType: 'love',
+        modId: id,
+        modTitle: targetMod?.title || 'Mod',
+        userName,
+        deviceId,
+        isLocalMod: isLocalOfflinePackage(targetMod?.zipFile?.storedName),
+      });
+      inFlightStatActionsRef.current = Math.max(0, inFlightStatActionsRef.current - 1);
+      if (!res.ok || !res.counted) {
+        applyStatDecrementRollback(id, 'love');
+        if (res.error) addToast('error', res.error);
+        return;
+      }
+      syncStatsSafely(id, res.offline ? undefined : res.counts);
+    } catch {
+      inFlightStatActionsRef.current = Math.max(0, inFlightStatActionsRef.current - 1);
+      applyStatDecrementRollback(id, 'love');
     }
-    fetchStats({ throwOnNetworkError: false })
-      .then((fresh) => {
-        syncResetEpoch(fresh);
-        setStats(fresh);
-      })
-      .catch(() => {});
   }
 
   async function handleRate(id: number) {
-    if (ratedIds[id] || hasOfflineModAction('rating', id, deviceId)) {
-      localStorage.setItem(`gm_rated_${id}`, 'true');
-      setRatedIds((prev) => ({ ...prev, [id]: true }));
-      addToast('rating', 'You already rated this mod!');
-      return;
-    }
     const targetMod = mods.find((m) => m.id === id);
-    localStorage.setItem(`gm_rated_${id}`, 'true');
+    try {
+      localStorage.setItem(`gm_rated_${id}`, 'true');
+    } catch {
+      // ignore storage errors
+    }
     setRatedIds((prev) => ({ ...prev, [id]: true }));
+    inFlightStatActionsRef.current += 1;
+    applyStatIncrement(id, 'rating');
     addToast('rating', 'Thanks for rating!');
 
-    const res = await recordModStatActionApi({
-      actionType: 'rating',
-      modId: id,
-      modTitle: targetMod?.title || 'Mod',
-      userName,
-      deviceId,
-      isLocalMod: isLocalOfflinePackage(targetMod?.zipFile?.storedName),
-    });
-    if (res.ok && res.counted) {
-      applyStatIncrement(id, 'rating');
+    try {
+      const res = await recordModStatActionApi({
+        actionType: 'rating',
+        modId: id,
+        modTitle: targetMod?.title || 'Mod',
+        userName,
+        deviceId,
+        isLocalMod: isLocalOfflinePackage(targetMod?.zipFile?.storedName),
+      });
+      inFlightStatActionsRef.current = Math.max(0, inFlightStatActionsRef.current - 1);
+      if (!res.ok || !res.counted) {
+        applyStatDecrementRollback(id, 'rating');
+        if (res.error) addToast('error', res.error);
+        return;
+      }
+      syncStatsSafely(id, res.offline ? undefined : res.counts);
+    } catch {
+      inFlightStatActionsRef.current = Math.max(0, inFlightStatActionsRef.current - 1);
+      applyStatDecrementRollback(id, 'rating');
     }
-    fetchStats({ throwOnNetworkError: false })
-      .then((fresh) => {
-        syncResetEpoch(fresh);
-        setStats(fresh);
-      })
-      .catch(() => {});
   }
 
   async function handleShare(mod: ModItem) {

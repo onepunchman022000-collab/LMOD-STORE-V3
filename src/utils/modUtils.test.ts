@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   MAX_ZIP_UPLOAD_BYTES,
+  addPendingStatDelta,
+  applyPendingStatDeltasToStats,
   createEmptyDeviceLedger,
+  createEmptyPendingStatDeltas,
   recordUniqueDeviceVisit,
   recordUniqueDeviceModAction,
   formatFileSize,
@@ -29,6 +32,7 @@ import {
   getPackageMimeType,
   modMatchesFormatFilter,
   normalizeExternalDownloadUrl,
+  normalizeModStatsMap,
   normalizeMongoConnectionUri,
   normalizePackageFilename,
   stripMongoUriQueryPositions,
@@ -437,19 +441,19 @@ test('recordOfflineModAction increments downloads, loves, and ratings for local 
     clearOfflineStatsField('all');
 
     const dl1 = recordOfflineModAction('download', 9001, 'New Offline Mod', 'dev-a', 'Owner');
-    const dlDup = recordOfflineModAction('download', 9001, 'New Offline Mod', 'dev-a', 'Owner');
+    const dlRepeat = recordOfflineModAction('download', 9001, 'New Offline Mod', 'dev-a', 'Owner');
     const love1 = recordOfflineModAction('love', 9001, 'New Offline Mod', 'dev-a', 'Owner');
-    const loveDup = recordOfflineModAction('love', 9001, 'New Offline Mod', 'dev-a', 'Owner');
+    const loveRepeat = recordOfflineModAction('love', 9001, 'New Offline Mod', 'dev-a', 'Owner');
     const rate1 = recordOfflineModAction('rating', 9001, 'New Offline Mod', 'dev-a', 'Owner');
-    const rateDup = recordOfflineModAction('rating', 9001, 'New Offline Mod', 'dev-a', 'Owner');
+    const rateRepeat = recordOfflineModAction('rating', 9001, 'New Offline Mod', 'dev-a', 'Owner');
     const dlOtherDev = recordOfflineModAction('download', 9001, 'New Offline Mod', 'dev-b', 'Guest');
 
     assert.equal(dl1.counted, true);
-    assert.equal(dlDup.counted, false);
+    assert.equal(dlRepeat.counted, true);
     assert.equal(love1.counted, true);
-    assert.equal(loveDup.counted, false);
+    assert.equal(loveRepeat.counted, true);
     assert.equal(rate1.counted, true);
-    assert.equal(rateDup.counted, false);
+    assert.equal(rateRepeat.counted, true);
     assert.equal(dlOtherDev.counted, true);
 
     const merged = mergeStatsWithOffline({
@@ -463,17 +467,17 @@ test('recordOfflineModAction increments downloads, loves, and ratings for local 
       logs: [{ type: 'visit', time: '12:00:00', msg: 'Owner visited LMOD-FREE' }],
     });
 
-    assert.equal(merged.global_downloads, 12);
-    assert.equal(merged.global_loves, 5);
-    assert.equal(merged.global_ratings, 4);
-    assert.deepEqual(merged.mods['9001'], { downloads: 2, loves: 1, ratings: 1 });
+    assert.equal(merged.global_downloads, 13);
+    assert.equal(merged.global_loves, 6);
+    assert.equal(merged.global_ratings, 5);
+    assert.deepEqual(merged.mods['9001'], { downloads: 3, loves: 2, ratings: 2 });
     assert.deepEqual(merged.mods['100'], { downloads: 10, loves: 4, ratings: 3 });
 
     clearOfflineStatsField('global_downloads');
     const afterResetDl = mergeStatsWithOffline(null);
     assert.equal(afterResetDl.global_downloads, 0);
-    assert.equal(afterResetDl.global_loves, 1);
-    assert.equal(afterResetDl.global_ratings, 1);
+    assert.equal(afterResetDl.global_loves, 2);
+    assert.equal(afterResetDl.global_ratings, 2);
 
     assert.equal(
       ensureHttpsUrl('http://cdn.example.com/mod.apk', 'https:'),
@@ -638,4 +642,35 @@ test('normalizeMongoConnectionUri and stripMongoUriQueryPositions sanitize MONGO
   );
   assert.doesNotThrow(() => new MongoClient(stripped));
 });
+
+test('applyPendingStatDeltasToStats and normalizeModStatsMap accumulate pre-DB increments additively on MongoDB totals', () => {
+  const deltas = createEmptyPendingStatDeltas();
+  addPendingStatDelta(deltas, 'download', '555');
+  addPendingStatDelta(deltas, 'download', '555');
+  addPendingStatDelta(deltas, 'love', '555');
+  addPendingStatDelta(deltas, 'rating', '555');
+  addPendingStatDelta(deltas, 'rating', '777');
+
+  const merged = applyPendingStatDeltasToStats(
+    {
+      visits: 12,
+      global_downloads: 20,
+      global_loves: 8,
+      global_ratings: 5,
+      total_users: 3,
+      mods: normalizeModStatsMap({
+        '555': { downloads: 20 },
+      }),
+      logs: [],
+    },
+    deltas
+  );
+
+  assert.equal(merged.global_downloads, 22);
+  assert.equal(merged.global_loves, 9);
+  assert.equal(merged.global_ratings, 7);
+  assert.deepEqual(merged.mods['555'], { downloads: 22, loves: 1, ratings: 1 });
+  assert.deepEqual(merged.mods['777'], { downloads: 0, loves: 0, ratings: 1 });
+});
+
 

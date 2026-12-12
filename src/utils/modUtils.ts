@@ -1,4 +1,4 @@
-import type { DeviceActionLedger, ModItem, ZipPackageMeta } from '../types/mod';
+import type { DeviceActionLedger, ModItem, ModStatsEntry, StatsData, ZipPackageMeta } from '../types/mod';
 
 export const MAX_ZIP_UPLOAD_BYTES = 1000 * 1024 * 1024 * 1024; // 1000 GB (Unlimited)
 export const FAST_RAW_UPLOAD_THRESHOLD_BYTES = 16 * 1024 * 1024; // 16 MB single-shot threshold
@@ -258,6 +258,103 @@ export function recordUniqueDeviceModAction(
   }
   map[cleanKey] = [...list, cleanMod];
   return true;
+}
+
+export type StatActionType = 'download' | 'love' | 'rating';
+
+export interface PendingStatDeltas {
+  downloads: number;
+  loves: number;
+  ratings: number;
+  mods: Record<string, ModStatsEntry>;
+}
+
+function toSafeCount(val: unknown): number {
+  const n = typeof val === 'number' ? val : Number(val);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.floor(n);
+}
+
+export function normalizeModStatsEntry(entry?: Partial<ModStatsEntry> | null): ModStatsEntry {
+  return {
+    downloads: toSafeCount(entry?.downloads),
+    loves: toSafeCount(entry?.loves),
+    ratings: toSafeCount(entry?.ratings),
+  };
+}
+
+export function normalizeModStatsMap(
+  mods?: Record<string, Partial<ModStatsEntry> | null | undefined> | null
+): Record<string, ModStatsEntry> {
+  const out: Record<string, ModStatsEntry> = {};
+  if (!mods || typeof mods !== 'object') return out;
+  for (const [id, entry] of Object.entries(mods)) {
+    if (!id) continue;
+    out[id] = normalizeModStatsEntry(entry);
+  }
+  return out;
+}
+
+export function createEmptyPendingStatDeltas(): PendingStatDeltas {
+  return {
+    downloads: 0,
+    loves: 0,
+    ratings: 0,
+    mods: {},
+  };
+}
+
+export function hasPendingStatDeltas(deltas: PendingStatDeltas): boolean {
+  return (
+    deltas.downloads > 0 ||
+    deltas.loves > 0 ||
+    deltas.ratings > 0 ||
+    Object.keys(deltas.mods).length > 0
+  );
+}
+
+export function addPendingStatDelta(
+  deltas: PendingStatDeltas,
+  actionType: StatActionType,
+  modId: string
+): void {
+  const cleanMod = String(modId).trim();
+  if (!cleanMod) return;
+  if (!deltas.mods[cleanMod]) {
+    deltas.mods[cleanMod] = { downloads: 0, loves: 0, ratings: 0 };
+  }
+  if (actionType === 'download') {
+    deltas.downloads += 1;
+    deltas.mods[cleanMod].downloads += 1;
+  } else if (actionType === 'love') {
+    deltas.loves += 1;
+    deltas.mods[cleanMod].loves += 1;
+  } else {
+    deltas.ratings += 1;
+    deltas.mods[cleanMod].ratings += 1;
+  }
+}
+
+export function applyPendingStatDeltasToStats(
+  stats: StatsData,
+  deltas: PendingStatDeltas
+): StatsData {
+  const nextMods = normalizeModStatsMap(stats.mods);
+  for (const [modId, d] of Object.entries(deltas.mods)) {
+    const prev = normalizeModStatsEntry(nextMods[modId]);
+    nextMods[modId] = {
+      downloads: prev.downloads + toSafeCount(d.downloads),
+      loves: prev.loves + toSafeCount(d.loves),
+      ratings: prev.ratings + toSafeCount(d.ratings),
+    };
+  }
+  return {
+    ...stats,
+    global_downloads: toSafeCount(stats.global_downloads) + toSafeCount(deltas.downloads),
+    global_loves: toSafeCount(stats.global_loves) + toSafeCount(deltas.loves),
+    global_ratings: toSafeCount(stats.global_ratings) + toSafeCount(deltas.ratings),
+    mods: nextMods,
+  };
 }
 
 export function formatFileSize(bytes: number): string {
