@@ -28,6 +28,7 @@ import {
   getPackageExtension,
   getPackageMimeType,
   modMatchesFormatFilter,
+  normalizeExternalDownloadUrl,
   normalizeMongoConnectionUri,
   normalizePackageFilename,
   stripMongoUriQueryPositions,
@@ -148,6 +149,15 @@ test('isSafeHttpUrl allows http/https and rejects javascript/data schemes', () =
   assert.equal(isSafeHttpUrl('javascript:alert(1)'), false);
   assert.equal(isSafeHttpUrl('data:text/html,<script>alert(1)</script>'), false);
   assert.equal(isSafeHttpUrl('not-a-url'), false);
+  assert.equal(
+    normalizeExternalDownloadUrl('  "www.mediafire.com/file/tv2wrbh7ags6o7w/Manok.apk/file"  '),
+    'https://www.mediafire.com/file/tv2wrbh7ags6o7w/Manok.apk/file'
+  );
+  assert.equal(
+    normalizeExternalDownloadUrl('https://www.mediafire.com/file/tv2wrbh7ags6o7w/Manok.apk/file\n'),
+    'https://www.mediafire.com/file/tv2wrbh7ags6o7w/Manok.apk/file'
+  );
+  assert.equal(isSafeHttpUrl(normalizeExternalDownloadUrl('javascript:alert(1)')), false);
 });
 
 test('getYouTubeId extracts 11-char video ID from youtube.com and youtu.be URLs', () => {

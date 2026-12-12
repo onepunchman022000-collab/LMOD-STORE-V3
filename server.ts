@@ -28,6 +28,7 @@ import {
   getPackageMimeType,
   isSafeHttpUrl,
   isZipMagicBytes,
+  normalizeExternalDownloadUrl,
   normalizeMongoConnectionUri,
   normalizePackageFilename,
   parseCentralDirectoryEntries,
@@ -2105,9 +2106,28 @@ async function startServer() {
     });
   });
 
-  app.post('/api/mods/:id/warm', (req, res) => {
+  async function findOrLoadModIndex(modId: number): Promise<number> {
+    if (!Number.isFinite(modId) || modId <= 0) return -1;
+    const localIdx = db.mods.findIndex((m) => Number(m.id) === modId);
+    if (localIdx !== -1) return localIdx;
+    if (dbBackend === 'mongodb' && mongoModsColl) {
+      try {
+        const remoteDoc = await mongoModsColl.findOne({ _id: String(modId) });
+        if (remoteDoc?.data) {
+          db.mods.unshift(remoteDoc.data);
+          return 0;
+        }
+      } catch {
+        // ignore transient DB read errors
+      }
+    }
+    return -1;
+  }
+
+  app.post('/api/mods/:id/warm', async (req, res) => {
     const modId = Number(req.params.id);
-    const mod = db.mods.find((m) => m.id === modId);
+    const idx = await findOrLoadModIndex(modId);
+    const mod = idx !== -1 ? db.mods[idx] : undefined;
     if (mod?.zipFile?.storedName) {
       void warmModPackageIntoRam(mod.zipFile.storedName).catch(() => {});
     }
@@ -2124,7 +2144,8 @@ async function startServer() {
     }
 
     const modId = Number(req.params.id);
-    const mod = db.mods.find((m) => m.id === modId);
+    const modIdx = await findOrLoadModIndex(modId);
+    const mod = modIdx !== -1 ? db.mods[modIdx] : undefined;
     if (!mod) {
       res.status(404).json({ error: 'Mod not found.' });
       return;
@@ -2493,14 +2514,14 @@ async function startServer() {
     res.status(404).json({ error: 'No valid download source attached to this mod.' });
   });
 
-  app.patch('/api/mods/:id/package', requireAdmin, (req, res) => {
+  app.patch('/api/mods/:id/package', requireAdmin, async (req, res) => {
     const modId = Number(req.params.id);
     if (!Number.isFinite(modId) || modId <= 0) {
       res.status(400).json({ error: 'Invalid mod ID.' });
       return;
     }
 
-    const idx = db.mods.findIndex((m) => m.id === modId);
+    const idx = await findOrLoadModIndex(modId);
     if (idx === -1) {
       res.status(404).json({ error: 'Mod not found.' });
       return;
@@ -2585,7 +2606,7 @@ async function startServer() {
     res.json({ ok: true, mod: db.mods[idx] });
   });
 
-  app.post('/api/mods', requireAdmin, (req, res) => {
+  app.post('/api/mods', requireAdmin, async (req, res) => {
     const body = req.body || {};
     const rawPrimary: ZipPackageMeta | null =
       body.zipFile && typeof body.zipFile.storedName === 'string' ? body.zipFile : null;
@@ -2626,12 +2647,17 @@ async function startServer() {
       }
     }
 
+    const normalizedExternalUrl =
+      typeof body.downloadUrl === 'string'
+        ? normalizeExternalDownloadUrl(body.downloadUrl)
+        : '';
+
     const validation = validateModInput({
       title: body.title,
       game: body.game,
       category: body.category,
       desc: body.desc,
-      downloadUrl: body.downloadUrl,
+      downloadUrl: normalizedExternalUrl,
       hasZipFile: Boolean(zipFile || extraZipFile),
       youtubeUrl: body.youtubeUrl,
     });
@@ -2659,17 +2685,49 @@ async function startServer() {
 
     const editId = body.id ? Number(body.id) : null;
 
-    if (editId) {
-      const idx = db.mods.findIndex((m) => m.id === editId);
+    if (editId && Number.isFinite(editId) && editId > 0) {
+      const idx = await findOrLoadModIndex(editId);
+      const finalDownloadUrl =
+        zipFile || extraZipFile ? `/api/mods/${editId}/download` : normalizedExternalUrl;
+
       if (idx === -1) {
-        res.status(404).json({ error: 'Mod not found.' });
+        const upsertedMod: ModItem = {
+          id: editId,
+          title: String(body.title).trim(),
+          game: String(body.game).trim(),
+          category: String(body.category).trim(),
+          desc: String(body.desc).trim(),
+          img: images[0],
+          images,
+          author: typeof body.author === 'string' && body.author.trim() ? body.author.trim() : 'Loch',
+          version:
+            typeof body.version === 'string' && body.version.trim() ? body.version.trim() : '1.0',
+          size:
+            typeof body.size === 'string' && body.size.trim()
+              ? body.size.trim()
+              : zipFile
+              ? zipFile.sizeFormatted
+              : '15MB',
+          badge: body.badge || 'NEW',
+          features,
+          youtubeUrl: typeof body.youtubeUrl === 'string' ? body.youtubeUrl.trim() : '',
+          downloadUrl: finalDownloadUrl,
+          zipFile,
+          extraZipFile,
+          disableDownload: Boolean(body.disableDownload),
+        };
+        db.mods.unshift(upsertedMod);
+        if (!db.stats.mods[String(editId)]) {
+          db.stats.mods[String(editId)] = { downloads: 0, loves: 0, ratings: 0 };
+        }
+        pushLog('upload', `Synced & saved "${upsertedMod.title}"`);
+        saveDb();
+        res.json({ ok: true, mod: upsertedMod });
         return;
       }
 
       const previousZipName = db.mods[idx].zipFile?.storedName;
       const previousExtraZipName = db.mods[idx].extraZipFile?.storedName;
-      const finalDownloadUrl =
-        zipFile || extraZipFile ? `/api/mods/${editId}/download` : String(body.downloadUrl).trim();
 
       db.mods[idx] = {
         ...db.mods[idx],
@@ -2729,7 +2787,7 @@ async function startServer() {
       badge: body.badge || 'NEW',
       features,
       youtubeUrl: typeof body.youtubeUrl === 'string' ? body.youtubeUrl.trim() : '',
-      downloadUrl: zipFile || extraZipFile ? `/api/mods/${newId}/download` : String(body.downloadUrl).trim(),
+      downloadUrl: zipFile || extraZipFile ? `/api/mods/${newId}/download` : normalizedExternalUrl,
       zipFile,
       extraZipFile,
       disableDownload: Boolean(body.disableDownload),
@@ -2750,9 +2808,9 @@ async function startServer() {
     res.json({ ok: true, mod: newMod });
   });
 
-  app.post('/api/mods/:id/toggle-download', requireAdmin, (req, res) => {
+  app.post('/api/mods/:id/toggle-download', requireAdmin, async (req, res) => {
     const id = Number(req.params.id);
-    const idx = db.mods.findIndex((m) => m.id === id);
+    const idx = await findOrLoadModIndex(id);
     if (idx === -1) {
       res.status(404).json({ error: 'Mod not found.' });
       return;
@@ -2770,9 +2828,9 @@ async function startServer() {
     res.json({ ok: true, mod: db.mods[idx], disableDownload: nextDisabled });
   });
 
-  app.delete('/api/mods/:id', requireAdmin, (req, res) => {
+  app.delete('/api/mods/:id', requireAdmin, async (req, res) => {
     const id = Number(req.params.id);
-    const idx = db.mods.findIndex((m) => m.id === id);
+    const idx = await findOrLoadModIndex(id);
     if (idx === -1) {
       res.status(404).json({ error: 'Mod not found.' });
       return;

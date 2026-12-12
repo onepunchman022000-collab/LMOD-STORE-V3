@@ -435,6 +435,26 @@ export function sanitizeZipFilename(rawName: string): string {
   return `${safeStem}${ext}`;
 }
 
+export function normalizeExternalDownloadUrl(rawUrl: string): string {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  let clean = rawUrl.replace(/[\r\n]+/g, '').trim();
+  if (
+    (clean.startsWith('"') && clean.endsWith('"') && clean.length >= 2) ||
+    (clean.startsWith("'") && clean.endsWith("'") && clean.length >= 2)
+  ) {
+    clean = clean.slice(1, -1).trim();
+  }
+  if (!clean) return '';
+  if (
+    !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(clean) &&
+    !clean.startsWith('/') &&
+    /^(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[:/?#]|$)/i.test(clean)
+  ) {
+    clean = `https://${clean}`;
+  }
+  return clean;
+}
+
 export function isSafeHttpUrl(rawUrl: string): boolean {
   if (!rawUrl || typeof rawUrl !== 'string') return false;
   try {

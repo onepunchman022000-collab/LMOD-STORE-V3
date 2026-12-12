@@ -43,7 +43,13 @@ import {
   toggleModDownloadApi,
   updateModPackageApi,
 } from '../services/api';
-import { deriveModTitleFromZipName, getFlagEmoji, isOwnerDevice, validateModInput } from '../utils/modUtils';
+import {
+  deriveModTitleFromZipName,
+  getFlagEmoji,
+  isOwnerDevice,
+  normalizeExternalDownloadUrl,
+  validateModInput,
+} from '../utils/modUtils';
 import { isLocalOfflinePackage } from '../utils/offlineStore';
 import { AnimatedNumber } from './AnimatedNumber';
 import { RealOnlineTerminal } from './RealOnlineTerminal';
@@ -335,7 +341,8 @@ export function AdminDashboard({
 
     const activeZip = sourceMode === 'zip' ? zipFile : null;
     const activeExtraZip = sourceMode === 'zip' ? extraZipFile : null;
-    const activeUrl = sourceMode === 'url' ? downloadUrl.trim() : '';
+    const activeUrl =
+      sourceMode === 'url' ? normalizeExternalDownloadUrl(downloadUrl) : '';
 
     const check = validateModInput({
       title,

@@ -63,6 +63,7 @@ import {
   getFlagEmoji,
   isOwnerDevice,
   isSafeHttpUrl,
+  normalizeExternalDownloadUrl,
   validateModInput,
 } from '../utils/modUtils';
 import { isLocalOfflinePackage } from '../utils/offlineStore';
@@ -651,7 +652,8 @@ export function OwnerDashboard({
 
     const activeZip = sourceMode === 'zip' ? modZipFile : null;
     const activeExtraZip = sourceMode === 'zip' ? modExtraZipFile : null;
-    const activeUrl = sourceMode === 'url' ? modDownloadUrl.trim() : '';
+    const activeUrl =
+      sourceMode === 'url' ? normalizeExternalDownloadUrl(modDownloadUrl) : '';
 
     const check = validateModInput({
       title: modTitle,
