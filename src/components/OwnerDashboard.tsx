@@ -54,6 +54,7 @@ import {
   restoreOwnerBackupJson,
   saveModApi,
   saveSettingsApi,
+  syncOfflineModsToServer,
   toggleBlockUserApi,
   toggleModDownloadApi,
   updateModPackageApi,
@@ -242,7 +243,21 @@ export function OwnerDashboard({
 
   useEffect(() => {
     void refreshAll();
-  }, []);
+    const runSync = async () => {
+      const { syncedCount } = await syncOfflineModsToServer(token);
+      if (syncedCount > 0) {
+        await refreshAll();
+        onModsChanged();
+        onNotify('success', `Synced ${syncedCount} offline .apk mod(s) to all Users!`);
+      }
+    };
+    void runSync();
+    const handleOnline = () => {
+      void runSync();
+    };
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+  }, [token]);
 
   useEffect(() => {
     if (!usersOpen) return;
@@ -579,7 +594,9 @@ export function OwnerDashboard({
       }
 
       const updatedMod = patchRes.mod;
-      setModZipFile(updatedMod.zipFile ?? uploaded);
+      const finalPkg = updatedMod.zipFile ?? uploaded;
+      setModZipFile(finalPkg);
+      setEditingIsLocalMod(isLocalOfflinePackage(finalPkg.storedName));
       setModSize(updatedMod.size || uploaded.sizeFormatted);
       setMods((prev) => prev.map((m) => (m.id === updatedMod.id ? updatedMod : m)));
       onModsChanged();

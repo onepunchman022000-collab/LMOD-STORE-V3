@@ -273,7 +273,7 @@ export function ZipUploader({
             )}
             <span className="font-medium text-[var(--text-main)]">
               {effectiveLocalOnly
-                ? 'Local Offline Only (This Device)'
+                ? 'Upload Offline Stage (Syncs .apk to Users on Save)'
                 : isEditingExisting
                 ? 'Online Server Upload (Updates Mod Immediately)'
                 : 'Online Server Upload (Use Internet)'}
@@ -347,7 +347,7 @@ export function ZipUploader({
                   {uploadedExt === '.lua'
                     ? `${value.entryCount} ${value.entryCount === 1 ? 'line' : 'lines'} in script`
                     : `${value.entryCount} ${value.entryCount === 1 ? 'file' : 'files'} inside ${uploadedExt}`}
-                  {isStoredOffline ? ' · Saved Locally (No Internet)' : ''}
+                  {isStoredOffline ? ' · Saved Offline (Syncs to Users on Save)' : ''}
                 </p>
                 {value.sha256 && (
                   <p className="font-mono-tabular mt-1 flex items-center gap-1.5 truncate text-[11px] text-emerald-400/90">
@@ -473,7 +473,7 @@ export function ZipUploader({
               <p className="mt-1 text-xs text-[var(--text-muted)]">
                 {customPromptSubtitle ||
                   (effectiveLocalOnly
-                    ? 'Offline device storage only (not visible to internet visitors) · Up to 1000 GB (Unlimited)'
+                    ? 'Stages .apk / .zip / .lua on device · Auto-publishes to all Users when saved online'
                     : isEditingExisting
                     ? 'Online server upload · Saves into this mod automatically right after upload'
                     : 'Online server upload via internet · Verified .zip, .apk & .lua up to 1000 GB (Unlimited)')}

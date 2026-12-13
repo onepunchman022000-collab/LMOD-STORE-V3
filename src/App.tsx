@@ -504,6 +504,20 @@ export default function App() {
         }
         localStorage.setItem('gm_lr_reset_epoch', String(nextLrEpoch));
       }
+
+      const nextDlEpoch = statsObj.downloadsResetEpoch;
+      if (typeof nextDlEpoch === 'number' && nextDlEpoch > 0) {
+        const prevDlEpoch = Number(localStorage.getItem('gm_dl_reset_epoch') || '0');
+        if (nextDlEpoch > 1 && prevDlEpoch !== 0 && prevDlEpoch !== nextDlEpoch) {
+          for (let i = localStorage.length - 1; i >= 0; i--) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith('gm_downloaded_')) {
+              localStorage.removeItem(k);
+            }
+          }
+        }
+        localStorage.setItem('gm_dl_reset_epoch', String(nextDlEpoch));
+      }
     } catch {
       // ignore storage errors
     }
@@ -918,32 +932,62 @@ export default function App() {
     }
 
     const isLocalPackage = isFilePackage && isLocalOfflinePackage(selectedPkg?.storedName);
+    const alreadyDownloadedOnDevice =
+      hasOfflineModAction('download', mod.id, deviceId) ||
+      (() => {
+        try {
+          return localStorage.getItem(`gm_downloaded_${mod.id}`) === 'true';
+        } catch {
+          return false;
+        }
+      })();
 
     try {
-      // Continuously accumulate every download into MongoDB and update UI immediately
-      inFlightStatActionsRef.current += 1;
-      applyStatIncrement(mod.id, 'download');
-      void recordModStatActionApi({
-        actionType: 'download',
-        modId: mod.id,
-        modTitle: mod.title,
-        userName,
-        deviceId,
-        isLocalMod: isLocalPackage,
-      })
-        .then((res) => {
-          inFlightStatActionsRef.current = Math.max(0, inFlightStatActionsRef.current - 1);
-          if (!res.ok || !res.counted) {
-            applyStatDecrementRollback(mod.id, 'download');
-            if (res.error) addToast('error', res.error);
-            return;
-          }
-          syncStatsSafely(mod.id, res.offline ? undefined : res.counts);
+      // 1 device = 1 download count per mod (server enforces deviceLedger + client guard)
+      if (!alreadyDownloadedOnDevice) {
+        try {
+          localStorage.setItem(`gm_downloaded_${mod.id}`, 'true');
+        } catch {
+          // ignore storage errors
+        }
+        inFlightStatActionsRef.current += 1;
+        applyStatIncrement(mod.id, 'download');
+        void recordModStatActionApi({
+          actionType: 'download',
+          modId: mod.id,
+          modTitle: mod.title,
+          userName,
+          deviceId,
+          isLocalMod: isLocalPackage,
         })
-        .catch(() => {
-          inFlightStatActionsRef.current = Math.max(0, inFlightStatActionsRef.current - 1);
-          applyStatDecrementRollback(mod.id, 'download');
-        });
+          .then((res) => {
+            inFlightStatActionsRef.current = Math.max(0, inFlightStatActionsRef.current - 1);
+            if (!res.ok) {
+              applyStatDecrementRollback(mod.id, 'download');
+              try {
+                localStorage.removeItem(`gm_downloaded_${mod.id}`);
+              } catch {
+                // ignore storage errors
+              }
+              if (res.error) addToast('error', res.error);
+              return;
+            }
+            if (!res.counted) {
+              applyStatDecrementRollback(mod.id, 'download');
+              return;
+            }
+            syncStatsSafely(mod.id, res.offline ? undefined : res.counts);
+          })
+          .catch(() => {
+            inFlightStatActionsRef.current = Math.max(0, inFlightStatActionsRef.current - 1);
+            applyStatDecrementRollback(mod.id, 'download');
+            try {
+              localStorage.removeItem(`gm_downloaded_${mod.id}`);
+            } catch {
+              // ignore storage errors
+            }
+          });
+      }
 
       if (preferredSource === 'mediafire' || !isFilePackage) {
         const a = document.createElement('a');
@@ -998,6 +1042,11 @@ export default function App() {
   }
 
   async function handleLove(id: number) {
+    if (lovedIds[id] || hasOfflineModAction('love', id, deviceId)) {
+      addToast('error', 'You already loved this mod!');
+      return;
+    }
+
     const targetMod = mods.find((m) => m.id === id);
     try {
       localStorage.setItem(`gm_loved_${id}`, 'true');
@@ -1021,7 +1070,7 @@ export default function App() {
       inFlightStatActionsRef.current = Math.max(0, inFlightStatActionsRef.current - 1);
       if (!res.ok || !res.counted) {
         applyStatDecrementRollback(id, 'love');
-        if (res.error) addToast('error', res.error);
+        if (!res.ok && res.error) addToast('error', res.error);
         return;
       }
       syncStatsSafely(id, res.offline ? undefined : res.counts);
@@ -1032,6 +1081,11 @@ export default function App() {
   }
 
   async function handleRate(id: number) {
+    if (ratedIds[id] || hasOfflineModAction('rating', id, deviceId)) {
+      addToast('error', 'You already rated this mod!');
+      return;
+    }
+
     const targetMod = mods.find((m) => m.id === id);
     try {
       localStorage.setItem(`gm_rated_${id}`, 'true');
@@ -1055,7 +1109,7 @@ export default function App() {
       inFlightStatActionsRef.current = Math.max(0, inFlightStatActionsRef.current - 1);
       if (!res.ok || !res.counted) {
         applyStatDecrementRollback(id, 'rating');
-        if (res.error) addToast('error', res.error);
+        if (!res.ok && res.error) addToast('error', res.error);
         return;
       }
       syncStatsSafely(id, res.offline ? undefined : res.counts);

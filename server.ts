@@ -38,6 +38,7 @@ import {
   normalizeMongoConnectionUri,
   normalizePackageFilename,
   parseCentralDirectoryEntries,
+  recordUniqueDeviceModAction,
   recordUniqueDeviceVisit,
   sanitizeZipFilename,
   stripMongoUriQueryPositions,
@@ -3362,6 +3363,27 @@ async function startServer() {
     const currentEntry = normalizeModStatsEntry(db.stats.mods[modKey]);
     const userName =
       typeof req.body?.userName === 'string' ? req.body.userName.slice(0, 40) : 'Guest';
+    const rawDeviceKey = resolveClientDeviceKey(req);
+    const safeDeviceKey = rawDeviceKey.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128) || 'anon';
+    const ledger = ensureDeviceLedger(db.stats.deviceLedger);
+    db.stats.deviceLedger = ledger;
+
+    const counted = recordUniqueDeviceModAction(ledger, actionType, safeDeviceKey, modKey);
+    if (!counted) {
+      res.json({
+        ok: true,
+        counted: false,
+        alreadyCounted: true,
+        persistedToDb: dbBackend === 'mongodb',
+        counts: {
+          global_downloads: db.stats.global_downloads,
+          global_loves: db.stats.global_loves,
+          global_ratings: db.stats.global_ratings,
+          mod: currentEntry,
+        },
+      });
+      return;
+    }
 
     if (actionType === 'download') {
       db.stats.global_downloads += 1;
@@ -3388,6 +3410,12 @@ async function startServer() {
           : 'global_ratings';
       const modField =
         actionType === 'download' ? 'downloads' : actionType === 'love' ? 'loves' : 'ratings';
+      const ledgerField =
+        actionType === 'download'
+          ? 'downloadedByDevice'
+          : actionType === 'love'
+          ? 'lovedByDevice'
+          : 'ratedByDevice';
       try {
         const updatedDoc = await mongoStateColl.findOneAndUpdate(
           { _id: 'global' },
@@ -3395,6 +3423,9 @@ async function startServer() {
             $inc: {
               [`data.stats.${globalField}`]: 1,
               [`data.stats.mods.${modKey}.${modField}`]: 1,
+            },
+            $addToSet: {
+              [`data.stats.deviceLedger.${ledgerField}.${safeDeviceKey}`]: modKey,
             },
             $set: {
               schemaVersion: 2,
@@ -3409,7 +3440,6 @@ async function startServer() {
               'data.stats.visitsResetEpoch': db.stats.visitsResetEpoch ?? 1,
               'data.stats.downloadsResetEpoch': db.stats.downloadsResetEpoch ?? 1,
               'data.stats.lovesRatingsResetEpoch': db.stats.lovesRatingsResetEpoch ?? 1,
-              'data.stats.deviceLedger': ensureDeviceLedger(db.stats.deviceLedger),
             },
           },
           { upsert: true, returnDocument: 'after' }

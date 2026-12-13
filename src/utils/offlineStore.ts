@@ -205,6 +205,18 @@ export async function loadLocalPackageBlob(storedName: string): Promise<Blob | n
   return record.blob;
 }
 
+export async function loadOfflinePackageAsFile(
+  storedName: string,
+  originalName?: string
+): Promise<File | null> {
+  const blob = await loadLocalPackageBlob(storedName);
+  if (!blob) return null;
+  const safeName = sanitizeZipFilename(originalName || 'package.apk');
+  const ext = getPackageExtension(safeName);
+  const mime = getPackageMimeType(ext);
+  return new File([blob], safeName, { type: mime });
+}
+
 export async function deleteLocalPackageBlob(storedName?: string | null): Promise<void> {
   if (!isLocalOfflinePackage(storedName)) return;
   const id = storedName!.slice('local-idb:'.length);
@@ -595,8 +607,10 @@ export function recordOfflineModAction(
   const store = getOfflineStatsSnapshot();
   const key = String(modId);
   const effectiveDevice = deviceKey.trim() || 'local-device';
-  // Record device interaction marker for UI highlight while continuously summing every action
-  recordUniqueDeviceModAction(store.ledger, actionType, effectiveDevice, key);
+  const counted = recordUniqueDeviceModAction(store.ledger, actionType, effectiveDevice, key);
+  if (!counted) {
+    return { counted: false, snapshot: store };
+  }
 
   if (!store.mods[key]) {
     store.mods[key] = { downloads: 0, loves: 0, ratings: 0 };

@@ -40,6 +40,7 @@ import {
   fetchUsers,
   saveModApi,
   saveSettingsApi,
+  syncOfflineModsToServer,
   toggleModDownloadApi,
   updateModPackageApi,
 } from '../services/api';
@@ -175,11 +176,27 @@ export function AdminDashboard({
 
   useEffect(() => {
     void refreshAll();
+    const runSync = async () => {
+      const { syncedCount } = await syncOfflineModsToServer(token);
+      if (syncedCount > 0) {
+        await refreshAll();
+        onModsChanged();
+        onNotify('success', `Synced ${syncedCount} offline .apk mod(s) to all Users!`);
+      }
+    };
+    void runSync();
+    const handleOnline = () => {
+      void runSync();
+    };
+    window.addEventListener('online', handleOnline);
     const timer = window.setInterval(() => {
       void fetchStats().then(setStats).catch(() => {});
     }, 5000);
-    return () => window.clearInterval(timer);
-  }, []);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.clearInterval(timer);
+    };
+  }, [token]);
 
   useEffect(() => {
     if (!usersOpen) return;
@@ -269,7 +286,9 @@ export function AdminDashboard({
       }
 
       const updatedMod = patchRes.mod;
-      setZipFile(updatedMod.zipFile ?? uploaded);
+      const finalPkg = updatedMod.zipFile ?? uploaded;
+      setZipFile(finalPkg);
+      setEditingIsLocalMod(isLocalOfflinePackage(finalPkg.storedName));
       setSize(updatedMod.size || uploaded.sizeFormatted);
       setMods((prev) => prev.map((m) => (m.id === updatedMod.id ? updatedMod : m)));
       onModsChanged();
