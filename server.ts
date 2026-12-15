@@ -830,8 +830,13 @@ async function flushMongoWrites(): Promise<void> {
         if (syncStatsOverwrite) dirtyStatsOverwrite = true;
         if (syncMods) dirtyMods = true;
         if (syncUsers) dirtyUsers = true;
-        dbBackend = 'memory';
-        scheduleDbReconnectLoop();
+        const isQuotaOrDocError = /quota|exceeds maximum|document too large|16793600/i.test(msg);
+        if (isQuotaOrDocError) {
+          void pruneOrphanedGridFsPackages();
+        } else {
+          dbBackend = 'memory';
+          scheduleDbReconnectLoop();
+        }
         scheduleDbRetry();
         return;
       }
@@ -974,6 +979,38 @@ function cleanupUnreferencedZip(storedName: string | undefined) {
       .then((files) => Promise.all(files.map((f) => mongoGridFs!.delete(f._id))))
       .catch(() => {});
   }
+}
+
+let pruningGridFsPromise: Promise<void> | null = null;
+function pruneOrphanedGridFsPackages(): Promise<void> {
+  if (!mongoGridFs || dbBackend !== 'mongodb') return Promise.resolve();
+  if (pruningGridFsPromise) return pruningGridFsPromise;
+
+  const referenced = new Set<string>();
+  for (const mod of db.mods) {
+    if (mod.zipFile?.storedName && !mod.zipFile.storedName.startsWith('local-idb:')) {
+      referenced.add(path.basename(mod.zipFile.storedName));
+    }
+    if (mod.extraZipFile?.storedName && !mod.extraZipFile.storedName.startsWith('local-idb:')) {
+      referenced.add(path.basename(mod.extraZipFile.storedName));
+    }
+  }
+
+  pruningGridFsPromise = (async () => {
+    try {
+      const files = await mongoGridFs!.find({}).toArray();
+      const orphans = files.filter((f) => f.filename && !referenced.has(f.filename));
+      if (orphans.length > 0) {
+        await Promise.all(orphans.map((f) => mongoGridFs!.delete(f._id).catch(() => {})));
+      }
+    } catch {
+      // ignore pruning errors
+    }
+  })().finally(() => {
+    pruningGridFsPromise = null;
+  });
+
+  return pruningGridFsPromise;
 }
 
 function pushLog(type: DatabaseSchema['stats']['logs'][number]['type'], msg: string) {
@@ -1214,7 +1251,11 @@ function syncZipToGridFsBackground(storedBasename: string, storedPath: string) {
         });
         uploadStream.on('finish', () => resolve());
         uploadStream.on('error', (err) => {
-          console.warn(`Background GridFS sync error for ${storedBasename}:`, err);
+          const msg = err instanceof Error ? err.message : String(err);
+          console.warn(`Background GridFS sync error for ${storedBasename}:`, msg);
+          if (/quota/i.test(msg)) {
+            void pruneOrphanedGridFsPackages();
+          }
           resolve();
         });
         fs.createReadStream(storedPath)
@@ -1626,6 +1667,7 @@ async function startServer() {
   // Public Storefront & Settings Routes
   // ==========================================
   app.get('/api/settings', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.json(db.settings);
   });
 
@@ -1724,6 +1766,7 @@ async function startServer() {
   });
 
   app.get('/api/mods', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.json(db.mods);
   });
 
@@ -2653,6 +2696,12 @@ async function startServer() {
 
     pushLog('upload', `Updated "${db.mods[idx].title}" package -> ${zipFile!.originalName} (${zipFile!.sizeFormatted})`);
     saveDb({ mods: true, state: true });
+    if (dbBackend === 'mongodb') {
+      await Promise.race([
+        flushMongoWrites(),
+        new Promise<void>((resolve) => setTimeout(resolve, 2500)),
+      ]);
+    }
     res.json({ ok: true, mod: db.mods[idx] });
   });
 
@@ -2810,7 +2859,13 @@ async function startServer() {
         cleanupUnreferencedZip(previousExtraZipName);
       }
 
-      saveDb();
+      saveDb({ mods: true, state: true });
+      if (dbBackend === 'mongodb') {
+        await Promise.race([
+          flushMongoWrites(),
+          new Promise<void>((resolve) => setTimeout(resolve, 2500)),
+        ]);
+      }
       res.json({ ok: true, mod: db.mods[idx] });
       return;
     }
@@ -2854,7 +2909,13 @@ async function startServer() {
         ? `Published "${newMod.title}" with ${zipFile.originalName}`
         : `Published "${newMod.title}"`
     );
-    saveDb();
+    saveDb({ mods: true, state: true });
+    if (dbBackend === 'mongodb') {
+      await Promise.race([
+        flushMongoWrites(),
+        new Promise<void>((resolve) => setTimeout(resolve, 2500)),
+      ]);
+    }
 
     res.json({ ok: true, mod: newMod });
   });
@@ -2894,7 +2955,13 @@ async function startServer() {
     if (removed.extraZipFile?.storedName) {
       cleanupUnreferencedZip(removed.extraZipFile.storedName);
     }
-    saveDb();
+    saveDb({ mods: true, state: true });
+    if (dbBackend === 'mongodb') {
+      await Promise.race([
+        flushMongoWrites(),
+        new Promise<void>((resolve) => setTimeout(resolve, 2500)),
+      ]);
+    }
     res.json({ ok: true });
   });
 
@@ -3280,6 +3347,7 @@ async function startServer() {
   });
 
   app.get('/api/stats', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.json({
       visits: db.stats.visits,
       global_downloads: db.stats.global_downloads,

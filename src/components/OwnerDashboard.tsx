@@ -28,6 +28,7 @@ import {
   Trash2,
   Upload,
   Users,
+  WifiOff,
   X,
 } from 'lucide-react';
 import type {
@@ -59,6 +60,7 @@ import {
   toggleModDownloadApi,
   updateModPackageApi,
 } from '../services/api';
+import type { OfflineSyncProgress, ZipUploadProgress } from '../services/api';
 import {
   deriveModTitleFromZipName,
   getFlagEmoji,
@@ -202,6 +204,9 @@ export function OwnerDashboard({
   const [modDisableDownload, setModDisableDownload] = useState(false);
   const [togglingModId, setTogglingModId] = useState<number | null>(null);
   const [savingMod, setSavingMod] = useState(false);
+  const [saveUploadProgress, setSaveUploadProgress] = useState<ZipUploadProgress | null>(null);
+  const [syncingOffline, setSyncingOffline] = useState(false);
+  const [syncProgressInfo, setSyncProgressInfo] = useState<OfflineSyncProgress | null>(null);
   const [modError, setModError] = useState<string | null>(null);
 
   // Confirmation dialog state
@@ -210,6 +215,27 @@ export function OwnerDashboard({
     message: string;
     onConfirm: () => Promise<void>;
   } | null>(null);
+
+  const offlineStagedMods = useMemo(
+    () => mods.filter((m) => isLocalOfflinePackage(m.zipFile?.storedName)),
+    [mods]
+  );
+
+  async function handlePublishOfflineMods(manual = false) {
+    setSyncingOffline(true);
+    const res = await syncOfflineModsToServer(token, (info) => {
+      setSyncProgressInfo(info);
+    });
+    setSyncingOffline(false);
+    setSyncProgressInfo(null);
+    if (res.syncedCount > 0) {
+      await refreshAll();
+      onModsChanged();
+      onNotify('success', `Published ${res.syncedCount} offline mod(s) live to all phones!`);
+    } else if (manual && res.failedCount > 0) {
+      onNotify('error', res.lastError || 'Could not publish offline mod(s). Check your internet connection.');
+    }
+  }
 
   async function refreshAll() {
     const [cfgRes, mRes, healthRes] = await Promise.allSettled([
@@ -243,17 +269,9 @@ export function OwnerDashboard({
 
   useEffect(() => {
     void refreshAll();
-    const runSync = async () => {
-      const { syncedCount } = await syncOfflineModsToServer(token);
-      if (syncedCount > 0) {
-        await refreshAll();
-        onModsChanged();
-        onNotify('success', `Synced ${syncedCount} offline .apk mod(s) to all Users!`);
-      }
-    };
-    void runSync();
+    void handlePublishOfflineMods(false);
     const handleOnline = () => {
-      void runSync();
+      void handlePublishOfflineMods(false);
     };
     window.addEventListener('online', handleOnline);
     return () => window.removeEventListener('online', handleOnline);
@@ -649,38 +667,53 @@ export function OwnerDashboard({
     }
 
     setSavingMod(true);
+    setSaveUploadProgress(null);
     const features = modFeatures
       .split('\n')
       .map((f) => f.trim())
       .filter(Boolean);
 
-    const res = await saveModApi(token, {
-      id: editModId ?? undefined,
-      title: modTitle.trim(),
-      game: modGame.trim(),
-      category: modCategory,
-      desc: modDesc.trim(),
-      images: modImages,
-      author: modAuthor.trim() || 'Loch',
-      version: modVersion.trim() || '1.0',
-      size: modSize.trim() || (activeZip ? activeZip.sizeFormatted : '15MB'),
-      badge: modBadge,
-      features,
-      youtubeUrl: modYoutube.trim(),
-      downloadUrl: activeUrl,
-      mediafireUrl: activeMediafireUrl,
-      zipFile: activeZip,
-      extraZipFile: null,
-      disableDownload: modDisableDownload,
-    });
+    const res = await saveModApi(
+      token,
+      {
+        id: editModId ?? undefined,
+        title: modTitle.trim(),
+        game: modGame.trim(),
+        category: modCategory,
+        desc: modDesc.trim(),
+        images: modImages,
+        author: modAuthor.trim() || 'Loch',
+        version: modVersion.trim() || '1.0',
+        size: modSize.trim() || (activeZip ? activeZip.sizeFormatted : '15MB'),
+        badge: modBadge,
+        features,
+        youtubeUrl: modYoutube.trim(),
+        downloadUrl: activeUrl,
+        mediafireUrl: activeMediafireUrl,
+        zipFile: activeZip,
+        extraZipFile: null,
+        disableDownload: modDisableDownload,
+      },
+      (progress) => {
+        setSaveUploadProgress(progress);
+      }
+    );
     setSavingMod(false);
+    setSaveUploadProgress(null);
 
     if (!res.ok) {
       setModError(res.error || 'Failed to save mod.');
       return;
     }
 
-    onNotify('success', editModId ? 'Mod updated!' : 'Mod added!');
+    if (res.savedOfflineOnly) {
+      onNotify(
+        'error',
+        'No internet connection — saved offline on this phone only. Reconnect to publish to all phones.'
+      );
+    } else {
+      onNotify('success', editModId ? 'Mod updated & live on all phones!' : 'Mod published live on all phones!');
+    }
     resetModForm();
     await refreshAll();
     onModsChanged();
@@ -1906,7 +1939,9 @@ export function OwnerDashboard({
                   : autoUpdatingPackage
                   ? 'Updating Mod...'
                   : savingMod
-                  ? 'Saving...'
+                  ? saveUploadProgress
+                    ? `Publishing to Server (${saveUploadProgress.percent}%)...`
+                    : 'Publishing Live...'
                   : editModId
                   ? 'Save Changes'
                   : 'Add Mod'}
@@ -1915,13 +1950,41 @@ export function OwnerDashboard({
                 <button
                   type="button"
                   onClick={resetModForm}
-                  className="min-h-11 rounded-lg border border-[var(--border)] bg-[var(--surface-elevated)] px-5 py-3 text-sm font-semibold text-[var(--text-main)] cursor-pointer"
+                  className="min-h-11 rounded-lg border border-[var(--border)] bg-[var(--surface-elevated)] px-5 py-3 text-sm font-semibold text-[var(--text-main)] hover:border-[var(--primary)] cursor-pointer"
                 >
                   Cancel Edit
                 </button>
               )}
             </div>
           </form>
+
+          {offlineStagedMods.length > 0 && (
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/50 bg-amber-950/30 px-4 py-3">
+              <div className="min-w-0 flex-1">
+                <p className="flex items-center gap-2 text-xs font-bold text-amber-300">
+                  <WifiOff className="h-4 w-4 shrink-0" />
+                  <span>
+                    {offlineStagedMods.length} Offline Mod(s) Saved Only on This Phone (Not visible on other phones yet)
+                  </span>
+                </p>
+                {syncingOffline && syncProgressInfo && (
+                  <p className="font-mono-tabular mt-1 text-[11px] text-amber-200/90">
+                    Publishing {syncProgressInfo.index}/{syncProgressInfo.total}: {syncProgressInfo.currentTitle}
+                    {syncProgressInfo.uploadProgress ? ` (${syncProgressInfo.uploadProgress.percent}%)` : '...'}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => void handlePublishOfflineMods(true)}
+                disabled={syncingOffline}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-2 text-xs font-bold text-black transition hover:bg-amber-400 disabled:opacity-60 cursor-pointer"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${syncingOffline ? 'animate-spin' : ''}`} />
+                {syncingOffline ? 'Publishing...' : 'Publish to All Phones'}
+              </button>
+            </div>
+          )}
 
           {/* Existing Mods List */}
           <div className="mt-6 border-t border-[var(--border)] pt-5">
@@ -1933,7 +1996,9 @@ export function OwnerDashboard({
               {mods.length === 0 ? (
                 <p className="p-4 text-center text-xs text-[var(--text-muted)]">No mods yet.</p>
               ) : (
-                mods.map((mod) => (
+                mods.map((mod) => {
+                  const isModLocalOnly = isLocalOfflinePackage(mod.zipFile?.storedName);
+                  return (
                   <div
                     key={mod.id}
                     className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
@@ -1941,6 +2006,12 @@ export function OwnerDashboard({
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="truncate text-sm font-bold">{mod.title}</span>
+                        {isModLocalOnly && (
+                          <span className="font-mono-tabular inline-flex items-center gap-1 rounded border border-amber-500/50 bg-amber-950/60 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                            <WifiOff className="h-2.5 w-2.5" />
+                            OFFLINE DRAFT (THIS PHONE ONLY)
+                          </span>
+                        )}
                         {mod.disableDownload && (
                           <span className="font-mono-tabular inline-flex items-center rounded border border-red-500/50 bg-red-950/60 px-1.5 py-0.5 text-[10px] font-bold text-red-300">
                             DL DISABLED
@@ -1973,7 +2044,7 @@ export function OwnerDashboard({
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
-                      {mod.zipFile && (
+                      {mod.zipFile && !isModLocalOnly && (
                         <a
                           href={`/api/mods/${mod.id}/download`}
                           aria-label={`Download package for ${mod.title}`}
@@ -2042,7 +2113,8 @@ export function OwnerDashboard({
                       </button>
                     </div>
                   </div>
-                ))
+                  );
+                })
               )}
             </div>
           </div>

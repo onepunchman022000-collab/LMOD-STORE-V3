@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { ModItem, ModStatsEntry } from '../types/mod';
 import { getModPackages, getPackageExtension, getYouTubeId, isSafeHttpUrl, timeAgo } from '../utils/modUtils';
+import { isLocalOfflinePackage } from '../utils/offlineStore';
 
 interface ModCardProps {
   mod: ModItem;
@@ -128,7 +129,9 @@ export function ModCard({
 
             <div className="pointer-events-none absolute inset-x-3 bottom-2.5 z-10 flex items-center justify-between text-[11px] font-medium text-white/90">
               <span className="font-mono-tabular truncate">
-                {hasPkgAndMediafire
+                {primaryPkg && isLocalOfflinePackage(primaryPkg.storedName)
+                  ? `${(packageExt || '.apk').toUpperCase()} · Offline Pending Sync`
+                  : hasPkgAndMediafire
                   ? `${(packageExt || '.apk').toUpperCase()} + MediaFire`
                   : packageExt
                   ? `${packageExt.toUpperCase()} ${packageExt === '.lua' ? 'Script' : 'Package'}`

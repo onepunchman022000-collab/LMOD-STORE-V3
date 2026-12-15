@@ -391,7 +391,8 @@ export async function saveSettingsApi(
 
 async function promoteLocalPackageToServer(
   token: string,
-  pkgMeta?: ZipPackageMeta | null
+  pkgMeta?: ZipPackageMeta | null,
+  onProgress?: (info: ZipUploadProgress) => void
 ): Promise<{
   ok: boolean;
   zipFile: ZipPackageMeta | null;
@@ -413,15 +414,22 @@ async function promoteLocalPackageToServer(
   }
 
   try {
-    const uploadRes = await uploadZipWithProgress(token, file, () => {}, {
-      filename: pkgMeta.originalName,
-    });
+    const uploadRes = await uploadZipWithProgress(
+      token,
+      file,
+      (info) => {
+        onProgress?.(info);
+      },
+      { filename: pkgMeta.originalName }
+    );
     if (!uploadRes.ok || !uploadRes.zipFile) {
       const msg = uploadRes.error || 'Failed to upload offline package to server.';
       return {
         ok: false,
         zipFile: null,
-        networkFailure: /network|abort|failed to fetch|timeout|unreachable/i.test(msg),
+        networkFailure:
+          (typeof navigator !== 'undefined' && navigator.onLine === false) ||
+          /network|abort|failed to fetch|timeout|unreachable/i.test(msg),
         error: msg,
       };
     }
@@ -445,15 +453,16 @@ export async function updateModPackageApi(
   modId: number,
   zipFile: ZipPackageMeta | null,
   size?: string,
-  slot: 'primary' | 'extra' = 'primary'
-): Promise<{ ok: boolean; mod?: ModItem; error?: string }> {
+  slot: 'primary' | 'extra' = 'primary',
+  onProgress?: (info: ZipUploadProgress) => void
+): Promise<{ ok: boolean; mod?: ModItem; savedOfflineOnly?: boolean; error?: string }> {
   const isBrowserOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
   let serverZipFile = zipFile;
   let localStoredToCleanup: string | undefined;
 
   if (zipFile && isLocalOfflinePackage(zipFile.storedName)) {
     if (!isBrowserOffline) {
-      const promoted = await promoteLocalPackageToServer(token, zipFile);
+      const promoted = await promoteLocalPackageToServer(token, zipFile, onProgress);
       if (promoted.ok && promoted.zipFile) {
         serverZipFile = promoted.zipFile;
         localStoredToCleanup = promoted.oldLocalStoredName;
@@ -465,7 +474,10 @@ export async function updateModPackageApi(
     if (isLocalOfflinePackage(serverZipFile?.storedName)) {
       try {
         const existingList = await getOfflineMods();
-        const existing = existingList.find((m) => m.id === modId);
+        const cachedList = getCachedServerMods();
+        const existing =
+          existingList.find((m) => m.id === modId) ||
+          cachedList.find((m) => m.id === modId);
         const prevStored =
           slot === 'extra' ? existing?.extraZipFile?.storedName : existing?.zipFile?.storedName;
         if (prevStored && prevStored !== zipFile.storedName && isLocalOfflinePackage(prevStored)) {
@@ -478,7 +490,7 @@ export async function updateModPackageApi(
           size: size || existing?.size || zipFile.sizeFormatted,
           downloadUrl: '',
         });
-        return { ok: true, mod };
+        return { ok: true, mod, savedOfflineOnly: true };
       } catch (err) {
         return {
           ok: false,
@@ -491,7 +503,10 @@ export async function updateModPackageApi(
   if (slot === 'extra' && !serverZipFile && isBrowserOffline) {
     try {
       const existingList = await getOfflineMods();
-      const existing = existingList.find((m) => m.id === modId);
+      const cachedList = getCachedServerMods();
+      const existing =
+        existingList.find((m) => m.id === modId) ||
+        cachedList.find((m) => m.id === modId);
       if (existing) {
         if (
           existing.extraZipFile?.storedName &&
@@ -500,7 +515,7 @@ export async function updateModPackageApi(
           await deleteLocalPackageBlob(existing.extraZipFile.storedName);
         }
         const mod = await saveOfflineMod({ ...existing, extraZipFile: null });
-        return { ok: true, mod };
+        return { ok: true, mod, savedOfflineOnly: true };
       }
     } catch {
       // fall through to network request
@@ -532,7 +547,7 @@ export async function updateModPackageApi(
       await deleteLocalPackageBlob(localStoredToCleanup);
     }
     await deleteOfflineMod(modId);
-    return { ok: true, mod: data.mod };
+    return { ok: true, mod: data.mod, savedOfflineOnly: false };
   } catch {
     return {
       ok: false,
@@ -543,14 +558,15 @@ export async function updateModPackageApi(
 
 export async function saveModApi(
   token: string,
-  payload: Partial<ModItem>
-): Promise<{ ok: boolean; mod?: ModItem; error?: string }> {
+  payload: Partial<ModItem>,
+  onProgress?: (info: ZipUploadProgress) => void
+): Promise<{ ok: boolean; mod?: ModItem; savedOfflineOnly?: boolean; error?: string }> {
   const isBrowserOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
 
   if (isBrowserOffline) {
     try {
       const mod = await saveOfflineMod(payload);
-      return { ok: true, mod };
+      return { ok: true, mod, savedOfflineOnly: true };
     } catch (err) {
       return {
         ok: false,
@@ -563,12 +579,12 @@ export async function saveModApi(
   let localPrimaryToCleanup: string | undefined;
 
   if (payload.zipFile && isLocalOfflinePackage(payload.zipFile.storedName)) {
-    const promoted = await promoteLocalPackageToServer(token, payload.zipFile);
+    const promoted = await promoteLocalPackageToServer(token, payload.zipFile, onProgress);
     if (!promoted.ok || !promoted.zipFile) {
       if (promoted.networkFailure) {
         try {
           const mod = await saveOfflineMod(payload);
-          return { ok: true, mod };
+          return { ok: true, mod, savedOfflineOnly: true };
         } catch (err) {
           return {
             ok: false,
@@ -611,26 +627,44 @@ export async function saveModApi(
     if (data.mod?.id) {
       await deleteOfflineMod(data.mod.id);
     }
-    return { ok: Boolean(data.ok), mod: data.mod, error: data.error };
+    return { ok: Boolean(data.ok), mod: data.mod, savedOfflineOnly: false, error: data.error };
   } catch {
     if (payload.id && !localPrimaryToCleanup) {
       return { ok: false, error: 'Network error while updating mod on server. Please retry.' };
     }
     try {
-      const mod = await saveOfflineMod(payload);
-      return { ok: true, mod };
+      const mod = await saveOfflineMod(
+        localPrimaryToCleanup
+          ? { ...effectivePayload }
+          : payload
+      );
+      return { ok: true, mod, savedOfflineOnly: true };
     } catch {
       return { ok: false, error: 'Failed to save mod' };
     }
   }
 }
 
-let activeOfflineSyncPromise: Promise<{ syncedCount: number }> | null = null;
+export interface OfflineSyncProgress {
+  currentTitle: string;
+  index: number;
+  total: number;
+  uploadProgress?: ZipUploadProgress;
+}
 
-export async function syncOfflineModsToServer(token: string): Promise<{ syncedCount: number }> {
-  if (!token) return { syncedCount: 0 };
+let activeOfflineSyncPromise: Promise<{
+  syncedCount: number;
+  failedCount: number;
+  lastError?: string;
+}> | null = null;
+
+export async function syncOfflineModsToServer(
+  token: string,
+  onProgress?: (info: OfflineSyncProgress) => void
+): Promise<{ syncedCount: number; failedCount: number; lastError?: string }> {
+  if (!token) return { syncedCount: 0, failedCount: 0 };
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    return { syncedCount: 0 };
+    return { syncedCount: 0, failedCount: 0 };
   }
   if (activeOfflineSyncPromise) {
     return activeOfflineSyncPromise;
@@ -638,15 +672,34 @@ export async function syncOfflineModsToServer(token: string): Promise<{ syncedCo
 
   activeOfflineSyncPromise = (async () => {
     let syncedCount = 0;
+    let failedCount = 0;
+    let lastError: string | undefined;
     try {
       const offlineMods = await getOfflineMods();
-      for (const localMod of offlineMods) {
+      const total = offlineMods.length;
+      for (let i = 0; i < offlineMods.length; i++) {
+        const localMod = offlineMods[i];
         let zipToPublish = localMod.zipFile || null;
         let cleanupStoredName: string | undefined;
 
+        onProgress?.({
+          currentTitle: localMod.title,
+          index: i + 1,
+          total,
+        });
+
         if (zipToPublish && isLocalOfflinePackage(zipToPublish.storedName)) {
-          const promoted = await promoteLocalPackageToServer(token, zipToPublish);
+          const promoted = await promoteLocalPackageToServer(token, zipToPublish, (upInfo) => {
+            onProgress?.({
+              currentTitle: localMod.title,
+              index: i + 1,
+              total,
+              uploadProgress: upInfo,
+            });
+          });
           if (!promoted.ok || !promoted.zipFile) {
+            failedCount += 1;
+            lastError = promoted.error;
             continue;
           }
           cleanupStoredName = promoted.oldLocalStoredName;
@@ -686,14 +739,19 @@ export async function syncOfflineModsToServer(token: string): Promise<{ syncedCo
           }
           await deleteOfflineMod(localMod.id);
           syncedCount += 1;
+        } else {
+          failedCount += 1;
+          const errBody = (await res.json().catch(() => ({}))) as { error?: string };
+          lastError = errBody.error || `Server rejected mod (${res.status})`;
         }
       }
-    } catch {
-      // keep staged offline mods intact on transient sync error
+    } catch (err) {
+      failedCount += 1;
+      lastError = err instanceof Error ? err.message : 'Network error syncing offline mods.';
     } finally {
       activeOfflineSyncPromise = null;
     }
-    return { syncedCount };
+    return { syncedCount, failedCount, lastError };
   })();
 
   return activeOfflineSyncPromise;

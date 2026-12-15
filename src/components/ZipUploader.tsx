@@ -167,9 +167,9 @@ export function ZipUploader({
       }
     }
 
-    const useOfflineMode =
-      effectiveLocalOnly ||
-      (!forceOnlineMode && typeof navigator !== 'undefined' && navigator.onLine === false);
+    const isBrowserOnline =
+      typeof navigator === 'undefined' || navigator.onLine !== false;
+    const mustStageOfflineNow = !forceOnlineMode && !isBrowserOnline;
 
     setActiveFileName(cleanFile.name);
     setUploadingState(true);
@@ -182,7 +182,7 @@ export function ZipUploader({
       stage: 'uploading',
     });
 
-    if (useOfflineMode) {
+    if (mustStageOfflineNow) {
       await saveLocallyWithoutInternet(cleanFile);
       setUploadingState(false);
       return;
@@ -211,9 +211,12 @@ export function ZipUploader({
       return;
     }
 
-    // Automatic no-internet fallback ONLY when device is actually offline and not editing an online mod
-    const isDeviceOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
-    if ((!res.ok || !res.zipFile) && isDeviceOffline && !forceOnlineMode) {
+    // Automatic offline fallback when offline or network connection drops (not on validation/auth rejection)
+    const isNetworkDrop =
+      (typeof navigator !== 'undefined' && navigator.onLine === false) ||
+      (effectiveLocalOnly &&
+        Boolean(res.error && /network|failed to fetch|timeout|unreachable/i.test(res.error)));
+    if ((!res.ok || !res.zipFile) && isNetworkDrop && !forceOnlineMode) {
       await saveLocallyWithoutInternet(cleanFile);
       setUploadingState(false);
       return;
@@ -241,8 +244,8 @@ export function ZipUploader({
       ? isEditingExisting
         ? `Applying ${activeExt} to mod...`
         : `Finalizing ${activeExt} package...`
-      : effectiveLocalOnly || (!forceOnlineMode && typeof navigator !== 'undefined' && !navigator.onLine)
-      ? 'Saving locally (No Internet)...'
+      : !forceOnlineMode && typeof navigator !== 'undefined' && !navigator.onLine
+      ? 'Saving offline (Will sync to other phones once online)...'
       : 'Turbo binary upload...';
 
   const uploadedExt = getPackageExtension(value?.originalName);
@@ -273,7 +276,7 @@ export function ZipUploader({
             )}
             <span className="font-medium text-[var(--text-main)]">
               {effectiveLocalOnly
-                ? 'Upload Offline Stage (Syncs .apk to Users on Save)'
+                ? 'Offline Upload Mode (Auto-publishes live to all phones when online)'
                 : isEditingExisting
                 ? 'Online Server Upload (Updates Mod Immediately)'
                 : 'Online Server Upload (Use Internet)'}
@@ -301,7 +304,7 @@ export function ZipUploader({
             }`}
           >
             <WifiOff className="h-3 w-3" />
-            <span>{effectiveLocalOnly ? 'Offline Only: ON' : 'Use Internet: ON'}</span>
+            <span>{effectiveLocalOnly ? 'Offline Upload: ON' : 'Use Internet: ON'}</span>
           </button>
         </div>
       )}
@@ -347,7 +350,7 @@ export function ZipUploader({
                   {uploadedExt === '.lua'
                     ? `${value.entryCount} ${value.entryCount === 1 ? 'line' : 'lines'} in script`
                     : `${value.entryCount} ${value.entryCount === 1 ? 'file' : 'files'} inside ${uploadedExt}`}
-                  {isStoredOffline ? ' · Saved Offline (Syncs to Users on Save)' : ''}
+                  {isStoredOffline ? ' · Staged Offline (Pending Sync to Other Phones)' : ''}
                 </p>
                 {value.sha256 && (
                   <p className="font-mono-tabular mt-1 flex items-center gap-1.5 truncate text-[11px] text-emerald-400/90">
@@ -473,7 +476,7 @@ export function ZipUploader({
               <p className="mt-1 text-xs text-[var(--text-muted)]">
                 {customPromptSubtitle ||
                   (effectiveLocalOnly
-                    ? 'Stages .apk / .zip / .lua on device · Auto-publishes to all Users when saved online'
+                    ? 'Uploads directly to all phones when online · Automatically queues offline if internet is off'
                     : isEditingExisting
                     ? 'Online server upload · Saves into this mod automatically right after upload'
                     : 'Online server upload via internet · Verified .zip, .apk & .lua up to 1000 GB (Unlimited)')}

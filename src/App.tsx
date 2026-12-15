@@ -36,6 +36,7 @@ import {
   logoutApi,
   recordModStatActionApi,
   saveRoleSession,
+  syncOfflineModsToServer,
   verifyRoleToken,
 } from './services/api';
 import type { AuthRole } from './services/api';
@@ -52,6 +53,7 @@ import {
   type PackageExtension,
 } from './utils/modUtils';
 import {
+  getOfflineMods,
   hasOfflineModAction,
   isLocalOfflinePackage,
   loadLocalPackageBlob,
@@ -325,6 +327,8 @@ export default function App() {
   const downloadBlobUrlRef = useRef<string | null>(null);
   const warmedModsRef = useRef<Set<number>>(new Set());
   const inFlightStatActionsRef = useRef<number>(0);
+  const modsRef = useRef<ModItem[]>([]);
+  modsRef.current = mods;
 
   const [lovedIds, setLovedIds] = useState<Record<number, boolean>>({});
   const [ratedIds, setRatedIds] = useState<Record<number, boolean>>({});
@@ -662,16 +666,57 @@ export default function App() {
       })
       .catch(() => {});
 
+    const syncOfflineFromStorefront = async () => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      const saved = getSavedSession();
+      const activeTok = sessionToken || saved?.token;
+      if (!activeTok) return;
+      const pending = await getOfflineMods();
+      if (pending.length === 0) return;
+      const syncRes = await syncOfflineModsToServer(activeTok);
+      if (syncRes.syncedCount > 0) {
+        await loadStoreData();
+        addToast('download', `Published ${syncRes.syncedCount} offline mod(s) live to all phones!`);
+      }
+    };
+    void syncOfflineFromStorefront();
+
+    let statsTick = 0;
     const syncTimer = window.setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       if (inFlightStatActionsRef.current > 0) return;
+      statsTick += 1;
       fetchStats({ throwOnNetworkError: false })
         .then((fresh) => {
           if (inFlightStatActionsRef.current > 0) return;
           syncResetEpoch(fresh);
           setStats(fresh);
+          const statKeys = Object.keys(fresh.mods || {});
+          const currentModIds = new Set(modsRef.current.map((m) => String(m.id)));
+          const hasNewServerMods = statKeys.some((k) => !currentModIds.has(k));
+          if (hasNewServerMods || statsTick % 3 === 0) {
+            void fetchMods()
+              .then((freshMods) => {
+                setMods(freshMods);
+              })
+              .catch(() => {});
+          }
         })
         .catch(() => {});
     }, 5000);
+
+    const handleOnlineReconnect = () => {
+      void syncOfflineFromStorefront();
+      void loadStoreData();
+    };
+    const handleVisibilityRefresh = () => {
+      if (document.visibilityState === 'visible') {
+        void syncOfflineFromStorefront();
+        void fetchMods().then(setMods).catch(() => {});
+      }
+    };
+    window.addEventListener('online', handleOnlineReconnect);
+    document.addEventListener('visibilitychange', handleVisibilityRefresh);
 
     const heartbeatTimer = window.setInterval(() => {
       if (userRecordIdRef.current) {
@@ -694,6 +739,8 @@ export default function App() {
 
     return () => {
       window.clearInterval(syncTimer);
+      window.removeEventListener('online', handleOnlineReconnect);
+      document.removeEventListener('visibilitychange', handleVisibilityRefresh);
       window.clearInterval(heartbeatTimer);
       window.removeEventListener('pagehide', handlePageHide);
       window.clearTimeout(slideCutoff);
